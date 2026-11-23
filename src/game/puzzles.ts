@@ -1,4 +1,4 @@
-import type { Actors } from './Actors';
+import { RAT_WALK_SECONDS, type Actors } from './Actors';
 import * as audio from './audio';
 import { Sprite, type ButtonScreen, type SpriteIndex } from './ButtonScreen';
 
@@ -70,6 +70,8 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
   let likesSurprises = false;
   let gaugePeak = 0;
   let depth = 0;
+  let readings: number[] = [];
+  let readingShown = -1;
 
   /** Passed by pressing at least once; failed on timeout. */
   const pressToPass = (presses: number, timeout: boolean) => (presses === 0 && !timeout ? null : presses > 0);
@@ -213,7 +215,9 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         host.duration = DEFAULT_DURATION;
         lines('hold it down until', 'the lamps run out', 38);
       },
-      getState: (timeout, _presses, pressed) => atTimeout(timeout, () => pressed),
+      // The last lamp goes out at 1/24 of the time, before the time is quite up: judge the hold
+      // then, so letting go as the ring goes dark is not a fail.
+      getState: (timeout, _presses, pressed) => (timeout || host.secondsLeft < host.duration / 24 ? pressed : null),
       disableFlash: true,
     }, {
       presses: 0,
@@ -322,8 +326,9 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         }
       },
       getState: (_timeout, _presses, pressed) => {
+        // Still holding: fine until the rat has crossed the whole floor (plus a moment).
         if (ratAppearsIn === null || pressed) {
-          return ratSeenFor > 3 ? false : null;
+          return ratSeenFor > RAT_WALK_SECONDS + 0.5 ? false : null;
         }
         return ratAppearsIn <= 0;
       },
@@ -453,21 +458,25 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
           animations.hideSpider();
         }
       },
-      getState: (timeout, presses) => (presses > 0 ? host.secondsLeft < host.duration / 2 : timeout ? false : null),
+      // Lamps lit = floor(timeLeft / duration × 24), so half of them (12) or fewer are lit below 13/24 of the time.
+      getState: (timeout, presses) => (presses > 0 ? host.secondsLeft < host.duration * (13 / 24) : timeout ? false : null),
     }],
     // 19: the depth gauge on the screen
     [{
       presses: 1,
       setup: () => {
         host.duration = DEFAULT_DURATION * 2;
-        depth = randomInt(36, 10);
+        readings = depthReadings(host.duration * 2 + 1);
+        readingShown = -1;
       },
-      update: (lastSeconds, seconds) => {
-        // A new reading every half second, sinking with the odd jump back up.
-        if (Math.floor(seconds * 2) === Math.floor(lastSeconds * 2) && lastSeconds !== host.duration) {
+      update: (_lastSeconds, seconds) => {
+        // A new reading every half second.
+        const reading = Math.min(readings.length - 1, Math.floor((host.duration - seconds) * 2));
+        if (reading === readingShown) {
           return;
         }
-        depth = Math.max(0, depth - randomInt(1, 5) + (Math.random() < 0.2 ? 4 : 0));
+        readingShown = reading;
+        depth = readings[reading];
         screen.clear();
         lines('press when the depth', 'is under 10 m', 38);
         screen.text(`${depth} m`, 0, 130, 80);
@@ -583,6 +592,31 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
   const drawn = shuffled.map(() => 0);
 
   return GROUP_ORDER.map(group => shuffled[group][drawn[group]++]);
+}
+
+/**
+ * The depth step's readings, one per half second: a random walk down from 36–45 m with the odd
+ * jump back up. It is redrawn until it gets under 10 m by the 17th reading (8 s), and once under
+ * 10 it only sinks, so the step can always be won and a reading under 10 never bounces back.
+ */
+function depthReadings(count: number): number[] {
+  for (;;) {
+    const readings: number[] = [];
+    let depth = randomInt(36, 10);
+    let under = -1;
+    for (let i = 0; i < count; i++) {
+      readings.push(depth);
+      if (under < 0 && depth < 10) {
+        under = i;
+      }
+      depth = under >= 0
+        ? Math.max(0, depth - randomInt(0, 3))
+        : Math.max(0, depth - randomInt(1, 5) + (depth >= 14 && Math.random() < 0.2 ? 4 : 0));
+    }
+    if (under >= 0 && under <= 16) {
+      return readings;
+    }
+  }
 }
 
 /** Returns the items in random order. */

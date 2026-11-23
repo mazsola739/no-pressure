@@ -231,9 +231,12 @@ export class Stage {
     }
 
     if (actors.rat !== null && actors.rat.mode === 'walk') {
+      // Nose just inside the left edge when it appears (the rat step accepts letting go from
+      // then on), tail just past the right edge when it ends, in RAT_WALK_SECONDS.
       const t = actors.rat.t / RAT_WALK_SECONDS;
-      const groundY = this.ratGround();
-      drawRat(ctx, -0.15 * w + t * 1.3 * w, groundY, r * 0.3, { phase: actors.rat.t * 14, rear: 0, flip: false, silhouette: false, seconds }, this.ratArt);
+      const x0 = -r * 0.34;
+      const x1 = w + r * 0.52;
+      drawRat(ctx, x0 + t * (x1 - x0), this.ratGround(), r * 0.3, { phase: actors.rat.t * 14, rear: 0, flip: false, silhouette: false, seconds }, this.ratArt);
     }
 
     this.drawButton(console, actors, seconds);

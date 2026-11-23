@@ -57,7 +57,7 @@ flowchart LR
 | 25 | Gauge | The other gauge order. |
 | 26 | Copy | "Copy your last move": the gauge step wanted a press, so **press**. |
 | 27 | Holding | The other holding order. |
-| 28 | Spider | Wait until half the lamps are out, then press. A spider drops in to distract you. |
+| 28 | Spider | Wait until half the lamps (12) are out, then press. A spider drops in to distract you. |
 | 29 | Depth | Press when the depth reading falls under 10 m. |
 | 30 | Captain | **Must agree with step 11.** |
 | 31 | Bubbles | Press once per bubble (3–7). |
@@ -126,7 +126,7 @@ the other way round.
 | Screen | Pass by | Time |
 |---|---|---:|
 | DOUBLE TAP | exactly 2 presses (judged at the 2nd) | 6 |
-| HOLD IT DOWN UNTIL THE LAMPS RUN OUT | still holding when the last lamp goes out | 6 |
+| HOLD IT DOWN UNTIL THE LAMPS RUN OUT | still holding when the last lamp goes out (judged then, 1/24 of the time before it is up) | 6 |
 | DO NOT EVEN THINK ABOUT IT | not pressing | 6 |
 | PRESS WHILE ONLY THREE LAMPS ARE LIT | pressing once three or fewer lamps are lit: the last ⅙ of the time, about 1.5 s. An earlier press fails. | 9 |
 | 3 TAPS. QUICK! | 3 presses before time runs out | 2.5 |
@@ -145,7 +145,7 @@ The pressure gauge on the wall (upper right; above the button on a phone) has a 
 | Screen | Pass by | Time |
 |---|---|---:|
 | HOLD IT DOWN FOR 3 SECONDS | holding without letting go for 3 s; releasing early fails | 9 |
-| HOLD UNTIL A RAT RUNS BY. THEN LET GO | hold. 2–6 s later a rat runs across the floor. Let go once it appears (within 3 s). Letting go before it appears fails. | no limit until you hold |
+| HOLD UNTIL A RAT RUNS BY. THEN LET GO | hold. 2–6 s later a rat runs across the floor (4.5 s). Let go any time after it appears; still holding 5 s after it appeared fails, and so does letting go before it appears. | no limit until you hold |
 
 ### One-offs
 
@@ -157,8 +157,8 @@ The pressure gauge on the wall (upper right; above the button on a phone) has a 
 | 21 | A RAT IS ON THE BUTTON. SHOO IT | pressing, within 7.5 s |
 | 24 | PRESS NOW! + cat | not pressing (cat rule) |
 | 26 | COPY YOUR LAST MOVE | press if the previous step wanted a press, otherwise don't |
-| 28 | WAIT FOR HALF THE LAMPS, THEN PRESS | pressing in the second half of the 20 s. A press in the first half fails. The spider drops in at 7 s and leaves at 12 s. |
-| 29 | PRESS WHEN THE DEPTH IS UNDER 10 M | pressing while the shown depth is below 10. It updates twice a second, mostly sinking. |
+| 28 | WAIT FOR HALF THE LAMPS, THEN PRESS | pressing once 12 or fewer of the 24 lamps are lit (from 9.17 s of the 20 s). An earlier press fails. The spider drops in at 7 s and leaves at 12 s. |
+| 29 | PRESS WHEN THE DEPTH IS UNDER 10 M | pressing while the shown depth is below 10. A new reading every half second; the number falls with the odd jump back up. It is always under 10 by 8 s (of 12) and stays there. |
 | 31 | PRESS ONCE PER BUBBLE | exactly as many presses as circles (3–7) |
 | 34 | 10 PRESSES LEFT | exactly 10 presses in 12 s, or 8 if you asked for surprises |
 | 36 | PRESS ONCE PER FISH YOU COUNTED | the fish count from step 15 |
