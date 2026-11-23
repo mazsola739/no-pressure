@@ -1,0 +1,596 @@
+import type { Actors } from './Actors';
+import * as audio from './audio';
+import { Sprite, type ButtonScreen, type SpriteIndex } from './ButtonScreen';
+
+/**
+ * One step of the game. `getState` decides the outcome each frame:
+ * `null` = undecided, `true` = passed, `false` = failed.
+ * Steps without `getState` are info screens that ignore input and pass on timeout.
+ */
+export interface Puzzle {
+  /** How many presses this step wanted (0 = hands off); read by "copy your last move". */
+  presses?: number;
+  setup(): void;
+  update?(lastSeconds: number, seconds: number, presses: number, pressed: boolean, pressChange: boolean): void;
+  getState?(timeout: boolean, presses: number, pressed: boolean): boolean | null;
+  /** Milliseconds before the next step; defaults to a random 1–2.5 s. */
+  getDelay?(): number;
+  /** Keep the button glow steady instead of pulsing with presses. */
+  disableFlash?: boolean;
+  /** Passing this step wins the game. */
+  isFinal?: boolean;
+}
+
+/** What puzzles may read and change on the console that runs them. */
+export interface PuzzleHost {
+  readonly screen: ButtonScreen;
+  /** The creatures and effects around the button. */
+  readonly animations: Pick<Actors, 'animateRat' | 'spiderScare' | 'hideSpider' | 'jumpscare'>;
+  /** The player's view. */
+  readonly player: { spiderScare(): void };
+  /** Time limit of the current step in seconds; 0 = no limit (times out immediately). */
+  duration: number;
+  /** Seconds left of the current step; negative once timed out. */
+  secondsLeft: number;
+  readonly lastPuzzle: Puzzle | null;
+  jumpscareDone: boolean;
+  /** The wall gauge's needle, 0–1 (0.8 and up is the red zone); null lets it drift on its own. */
+  gauge: number | null;
+  setBlurAmount(amount: number, fade: number): void;
+}
+
+const DEFAULT_DURATION = 6;
+/** The wall gauge's red zone starts here. */
+const GAUGE_RED = 0.8;
+
+/**
+ * Which group to draw the next step from. Each group is shuffled once per run
+ * and drawn in order, so a group listed N times shows N of its variants.
+ */
+const GROUP_ORDER = [
+  0, 1, 1, 2, 3, 5, 6, 2, 9, 3, 4, 5, 10, 7, 12, 11, 5, 2, 14, 15, 17,
+  3, 13, 16, 6, 8, 7, 18, 19, 4, 20, 5, 21, 22, 23, 24, 25, 26, 27,
+];
+
+const randomInt = (min: number, count: number) => min + Math.floor(Math.random() * count);
+
+/** Builds a fresh, randomized run of puzzles. */
+export function createPuzzles(host: PuzzleHost): Puzzle[] {
+  const { screen, animations, player } = host;
+
+  const fishCount = randomInt(2, 4);
+  const anchorCount = randomInt(2, 3);
+  const bubbleCount = randomInt(3, 5);
+  const secretNumber = randomInt(2, 5);
+  const pressesLeft = 10;
+  let holdSeconds = 0;
+  let ratAppearsIn: number | null = null;
+  let ratSeenFor = 0;
+  let isCaptain: boolean | null = null;
+  let likesSurprises = false;
+  let gaugePeak = 0;
+  let depth = 0;
+
+  /** Passed by pressing at least once; failed on timeout. */
+  const pressToPass = (presses: number, timeout: boolean) => (presses === 0 && !timeout ? null : presses > 0);
+  /** Passed by not pressing until timeout; failed by any press. */
+  const dontPress = (presses: number, timeout: boolean) => (presses === 0 && !timeout ? null : presses === 0);
+  /** Undecided until timeout, then checks the condition. */
+  const atTimeout = (timeout: boolean, passed: () => boolean) => (!timeout ? null : passed());
+  /** Two lines of text. */
+  const lines = (a: string, b: string, size = 40) => {
+    screen.text(a, 0, -32, size);
+    screen.text(b, 0, 32, size);
+  };
+  /** `count` sprites in a row (two rows past four). */
+  const row = (sprite: SpriteIndex, count: number, y = 70, size = 92) => {
+    const perRow = count > 4 ? Math.ceil(count / 2) : count;
+    for (let i = 0; i < count; i++) {
+      const r = Math.floor(i / perRow);
+      const inRow = Math.min(perRow, count - r * perRow);
+      const x = (i % perRow - (inRow - 1) / 2) * size * 1.05;
+      screen.sprite(sprite, x, y + r * size, size, size);
+    }
+  };
+
+  const groups: Puzzle[][] = [
+    // 0: title screen
+    [{
+      setup: () => screen.sprite(Sprite.Title, 0, 0, 500, 500),
+      update: (lastSeconds, seconds) => {
+        if (lastSeconds > -4 && seconds <= -4) {
+          screen.text('press', 0, 185, 40);
+        }
+      },
+      getState: (_timeout, presses) => (presses === 0 ? null : true),
+    }],
+    // 1: the basics
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('press');
+      },
+      getState: (timeout, presses) => pressToPass(presses, timeout),
+    }, {
+      presses: 0,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('hands off');
+      },
+      getState: (timeout, presses) => dontPress(presses, timeout),
+    }, {
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('push it');
+      },
+      getState: (timeout, presses) => pressToPass(presses, timeout),
+    }],
+    // 2: counting
+    [{
+      presses: 5,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.5;
+        lines('press once per spoke', 'of the red wheel', 36);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === 5),
+    }, {
+      presses: 3,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        lines('press once per letter', 'in s.o.s.', 38);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === 3),
+    }, {
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('press fewer than 3 times', 0, 0, 36);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses < 3),
+    }, {
+      presses: 6,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('press 6 times or more', 0, 0, 38);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses >= 6),
+    }],
+    // 3: shapes — one press per side
+    ([[Sprite.Triangle, 3], [Sprite.Square, 4], [Sprite.Pentagon, 5], [Sprite.Hexagon, 6]] as const).map(([sprite, sides]): Puzzle => ({
+      presses: sides,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.25;
+        screen.text('press once per side', 0, -80, 40);
+        screen.sprite(sprite, 0, 70, 220, 220);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === sides),
+    })),
+    // 4: the captain — the first answer is free, the second must agree with it
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        lines('press if you are', 'the captain', 42);
+      },
+      getState: (timeout, presses) => {
+        if (presses === 0 && !timeout) {
+          return null;
+        }
+        if (isCaptain === null) {
+          isCaptain = presses > 0;
+          return true;
+        }
+        return isCaptain === presses > 0;
+      },
+    }, {
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        lines('press if you are', 'just a deckhand', 42);
+      },
+      getState: (timeout, presses) => {
+        if (presses === 0 && !timeout) {
+          return null;
+        }
+        if (isCaptain === null) {
+          isCaptain = presses === 0;
+          return true;
+        }
+        return isCaptain === (presses === 0);
+      },
+    }],
+    // 5: timing
+    [{
+      presses: 2,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('double tap');
+      },
+      getState: (timeout, presses) => (presses < 2 && !timeout ? null : presses === 2),
+    }, {
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        lines('hold it down until', 'the lamps run out', 38);
+      },
+      getState: (timeout, _presses, pressed) => atTimeout(timeout, () => pressed),
+      disableFlash: true,
+    }, {
+      presses: 0,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        lines('do not even', 'think about it', 42);
+      },
+      getState: (timeout, presses) => dontPress(presses, timeout),
+    }, {
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.5;
+        lines('press while only', 'three lamps are lit', 38);
+      },
+      // Lamps lit = floor(timeLeft / duration × 24), so three or fewer are lit below 4/24 of the time.
+      getState: (timeout, presses) => {
+        if (presses > 0) {
+          return host.secondsLeft < host.duration * (4 / 24);
+        }
+        return timeout ? false : null;
+      },
+    }, {
+      presses: 3,
+      setup: () => {
+        host.duration = 2.5;
+        screen.text('3 taps. quick!', 0, 0, 44);
+      },
+      getState: (timeout, presses) => (presses >= 3 ? true : timeout ? false : null),
+    }],
+    // 6: the gauge on the wall
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.6;
+        gaugePeak = 0.35 + Math.random() * 0.4;
+        host.gauge = 0.3;
+        lines('press when the gauge', 'hits the red', 38);
+      },
+      update: (_lastSeconds, seconds) => {
+        // The needle climbs into the red around `gaugePeak` of the way through, then falls back.
+        const t = 1 - seconds / host.duration;
+        // About 1.5 s in the red.
+        host.gauge = 0.3 + 0.62 * Math.exp(-(((t - gaugePeak) / 0.17) ** 2));
+      },
+      getState: (timeout, presses) => (presses > 0 ? (host.gauge ?? 0) >= GAUGE_RED : timeout ? false : null),
+    }, {
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.6;
+        gaugePeak = 0.25 + Math.random() * 0.35;
+        host.gauge = 0.95;
+        lines('press once the gauge', 'leaves the red', 38);
+      },
+      update: (_lastSeconds, seconds) => {
+        const t = 1 - seconds / host.duration;
+        host.gauge = t < gaugePeak ? 0.95 - 0.02 * Math.sin(t * 40) : Math.max(0.35, 0.95 - (t - gaugePeak) * 3);
+      },
+      getState: (timeout, presses) => (presses > 0 ? (host.gauge ?? 1) < GAUGE_RED : timeout ? false : null),
+    }],
+    // 7: holding
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.5;
+        holdSeconds = 0;
+        lines('hold it down', 'for 3 seconds', 42);
+      },
+      update: (lastSeconds, seconds, _presses, pressed) => {
+        if (pressed) {
+          holdSeconds += lastSeconds - seconds;
+        }
+      },
+      getState: (timeout, presses, pressed) => {
+        if (holdSeconds >= 3) {
+          return true;
+        }
+        if (presses > 0 && !pressed) {
+          return false;
+        }
+        return timeout ? false : null;
+      },
+      disableFlash: true,
+    }, {
+      // No time limit: the clock only starts once the button is held.
+      presses: 1,
+      setup: () => {
+        ratAppearsIn = null;
+        ratSeenFor = 0;
+        lines('hold until a rat', 'runs by. then let go', 36);
+      },
+      update: (lastSeconds, seconds, _presses, pressed) => {
+        const dt = lastSeconds - seconds;
+        if (ratAppearsIn === null) {
+          if (pressed) {
+            ratAppearsIn = 2 + Math.random() * 4;
+          }
+          return;
+        }
+        if (ratAppearsIn > 0) {
+          ratAppearsIn -= dt;
+          if (ratAppearsIn <= 0) {
+            animations.animateRat('RatWalk');
+          }
+        } else {
+          ratSeenFor += dt;
+        }
+      },
+      getState: (_timeout, _presses, pressed) => {
+        if (ratAppearsIn === null || pressed) {
+          return ratSeenFor > 3 ? false : null;
+        }
+        return ratAppearsIn <= 0;
+      },
+    }],
+    // 8: copy your last move
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        lines('copy your', 'last move', 46);
+      },
+      getState: (timeout, presses) => {
+        if (presses === 0 && !timeout) {
+          return null;
+        }
+        return (host.lastPuzzle?.presses ?? 0) > 0 ? presses > 0 : presses === 0;
+      },
+    }],
+    // 9: a rule for later
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        lines('new rule: always', 'press for a fish', 40);
+      },
+    }],
+    // 10: the fish rule beats the text
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('do not press', 0, -80);
+        screen.sprite(Sprite.Fish, 0, 70, 200, 200);
+      },
+      getState: (timeout, presses) => pressToPass(presses, timeout),
+    }],
+    // 11: count the anchors
+    [{
+      presses: anchorCount,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.25;
+        screen.text('press once per anchor', 0, -90, 38);
+        row(Sprite.Anchor, anchorCount);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === anchorCount),
+    }],
+    // 12: remember the fish
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        screen.text('count the fish', 0, -100, 42);
+        row(Sprite.Fish, fishCount, 40, 100);
+      },
+    }],
+    // 13: a rule about cats
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        lines('new rule: never', 'press for a cat', 40);
+      },
+    }],
+    // 14: a liar
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        lines('the next order', 'is a lie', 46);
+      },
+    }],
+    // 15: the order that lies
+    [{
+      presses: 0,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('press');
+      },
+      getState: (timeout, presses) => dontPress(presses, timeout),
+    }, {
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('do not press');
+      },
+      getState: (timeout, presses) => pressToPass(presses, timeout),
+    }],
+    // 16: the cat rule beats the text
+    [{
+      presses: 0,
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        screen.text('press now!', 0, -80);
+        screen.sprite(Sprite.Cat, 0, 70, 210, 210);
+      },
+      getState: (timeout, presses) => dontPress(presses, timeout),
+    }],
+    // 17: a rat on the button
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.25;
+        lines('a rat is on', 'the button. shoo it', 38);
+        animations.animateRat('RatStandButton', true);
+      },
+      getState: (timeout, presses) => {
+        const state = pressToPass(presses, timeout);
+        if (state) {
+          animations.animateRat('RatLeaveButton');
+        }
+        return state;
+      },
+    }],
+    // 18: a spider drops in at half time
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = 20;
+        lines('wait for half', 'the lamps, then press', 36);
+      },
+      update: (lastSeconds, seconds) => {
+        const crossed = (mark: number) => seconds < mark && lastSeconds >= mark;
+        if (crossed(13)) {
+          animations.spiderScare();
+          player.spiderScare();
+        }
+        if (crossed(12)) {
+          host.setBlurAmount(0.03, 0.02);
+          audio.play('sound__spider');
+        }
+        if (crossed(8)) {
+          animations.hideSpider();
+        }
+      },
+      getState: (timeout, presses) => (presses > 0 ? host.secondsLeft < host.duration / 2 : timeout ? false : null),
+    }],
+    // 19: the depth gauge on the screen
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 2;
+        depth = randomInt(36, 10);
+      },
+      update: (lastSeconds, seconds) => {
+        // A new reading every half second, sinking with the odd jump back up.
+        if (Math.floor(seconds * 2) === Math.floor(lastSeconds * 2) && lastSeconds !== host.duration) {
+          return;
+        }
+        depth = Math.max(0, depth - randomInt(1, 5) + (Math.random() < 0.2 ? 4 : 0));
+        screen.clear();
+        lines('press when the depth', 'is under 10 m', 38);
+        screen.text(`${depth} m`, 0, 130, 80);
+      },
+      getState: (timeout, presses) => (presses > 0 ? depth < 10 : timeout ? false : null),
+    }],
+    // 20: count the bubbles
+    [{
+      presses: bubbleCount,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.25;
+        screen.text('press once per bubble', 0, -120, 38);
+        for (let i = 0; i < bubbleCount; i++) {
+          const a = (i / bubbleCount) * Math.PI * 2 + Math.random() * 0.4;
+          screen.circle(Math.cos(a) * 110, 60 + Math.sin(a) * 70, 22 + Math.random() * 18, 6);
+        }
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === bubbleCount),
+    }],
+    // 21: opt-in "jumpscare"; always passes
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION;
+        lines('press if you like', 'surprises', 42);
+      },
+      update: (_lastSeconds, _seconds, presses, _pressed, pressChange) => {
+        if (pressChange && presses > 0) {
+          likesSurprises = true;
+        }
+      },
+      getState: (timeout, presses) => {
+        if (presses === 0 && !timeout) {
+          return null;
+        }
+        likesSurprises = presses > 0;
+        if (!host.jumpscareDone && presses > 0) {
+          audio.stop('music');
+        }
+        return true;
+      },
+      getDelay: () => (likesSurprises && !host.jumpscareDone ? 8000 : 2000),
+    }],
+    // 22: the surprise comes on the 8th press, if asked for
+    [{
+      presses: pressesLeft,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 2;
+      },
+      update: (_lastSeconds, _seconds, presses, _pressed, pressChange) => {
+        if (pressChange) {
+          screen.clear();
+          screen.text(`${pressesLeft - presses} presses left`, 0, 0, 42);
+        }
+      },
+      getState: (timeout, presses) => {
+        if (likesSurprises && presses > 7) {
+          animations.jumpscare();
+          host.setBlurAmount(0.05, 0.5);
+          host.jumpscareDone = true;
+          return true;
+        }
+        return atTimeout(timeout, () => presses === pressesLeft);
+      },
+      getDelay: () => (likesSurprises ? 5000 : 2000),
+    }],
+    // 23: remember a number
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        screen.text('remember', 0, -70, 46);
+        screen.text(String(secretNumber), 0, 60, 140);
+      },
+    }],
+    // 24: how many fish were there?
+    [{
+      presses: fishCount,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.25;
+        lines('press once per fish', 'you counted', 40);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === fishCount),
+    }],
+    // 25: and the number?
+    [{
+      presses: secretNumber,
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 1.25;
+        lines('press as many times', 'as you remember', 38);
+      },
+      getState: (timeout, presses) => atTimeout(timeout, () => presses === secretNumber),
+    }],
+    // 26: well done so far
+    [{
+      setup: () => {
+        host.duration = DEFAULT_DURATION * 0.75;
+        screen.text('steady hands', 0, -70, 44);
+        screen.sprite(Sprite.Smile, 0, 70, 170, 170);
+      },
+    }],
+    // 27: the way out
+    [{
+      presses: 1,
+      setup: () => {
+        host.duration = 0;
+        lines('press to', 'surface', 54);
+      },
+      getState: (_timeout, presses) => (presses > 0 ? true : null),
+      isFinal: true,
+    }],
+  ];
+
+  const shuffled = groups.map(shuffle);
+  const drawn = shuffled.map(() => 0);
+
+  return GROUP_ORDER.map(group => shuffled[group][drawn[group]++]);
+}
+
+/** Returns the items in random order. */
+function shuffle<T>(items: readonly T[]): T[] {
+  const remaining = [...items];
+  const result: T[] = [];
+  while (remaining.length > 0) {
+    result.push(remaining.splice(Math.floor(Math.random() * remaining.length), 1)[0]);
+  }
+  return result;
+}

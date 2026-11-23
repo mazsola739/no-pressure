@@ -1,0 +1,108 @@
+/* "DefaultFont" (Recursive SemiBold) is registered from game/assets.ts. */
+html,
+body {
+  background-color: #000;
+  height: 100%;
+}
+
+body {
+  font-family: DefaultFont, sans-serif;
+  margin: 0;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+}
+
+canvas {
+  height: 100%;
+  position: fixed;
+  width: 100%;
+  z-index: 0;
+}
+
+.loading {
+  color: #7dff8a;
+  font-size: clamp(32px, 8vw, 70px);
+  left: 0;
+  letter-spacing: 0.1em;
+  position: absolute;
+  right: 0;
+  text-align: center;
+  text-shadow: 0 0 18px rgba(60, 255, 90, 0.6);
+  top: 40%;
+  z-index: 1;
+}
+
+/* Invisible column over the button that takes the clicks. */
+.press-area {
+  cursor: pointer;
+  height: 100%;
+  margin: 0 auto;
+  position: relative;
+  width: 72vh;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Over the sunrise: warm, glowing, fading in slowly. */
+.the-end {
+  animation: the-end-in 4s ease-out both;
+  color: #fff3da;
+  font-size: clamp(56px, 12vw, 130px);
+  left: 0;
+  letter-spacing: 0.12em;
+  position: absolute;
+  right: 0;
+  text-align: center;
+  text-shadow: 0 0 24px rgba(255, 170, 110, 0.9), 0 0 60px rgba(255, 120, 90, 0.5);
+  top: 14%;
+  z-index: 1;
+}
+
+/* The portfolio link under THE END: fades in a little later, above the press area so it can be clicked. */
+.credits-link {
+  animation: the-end-in 3s ease-out 2.5s both;
+  color: #ffd9b0;
+  display: block;
+  font-size: clamp(18px, 3vw, 30px);
+  letter-spacing: 0.08em;
+  margin-top: 0.6em;
+  position: relative;
+  text-decoration: none;
+  text-shadow: 0 0 14px rgba(255, 160, 100, 0.8);
+  z-index: 2;
+}
+
+.credits-link span {
+  opacity: 0.7;
+}
+
+.credits-link:hover,
+.credits-link:focus-visible {
+  color: #fff3da;
+  text-decoration: underline;
+}
+
+.credits-about {
+  animation: the-end-in 3s ease-out 4s both;
+  color: rgba(255, 236, 214, 0.85);
+  font-size: clamp(13px, 1.6vw, 18px);
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  margin: 1.2em auto 0;
+  max-width: min(90vw, 640px);
+  position: relative;
+  text-shadow: 0 0 10px rgba(0, 0, 0, 0.6);
+  z-index: 2;
+}
+
+
+@keyframes the-end-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
