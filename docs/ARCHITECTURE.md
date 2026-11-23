@@ -1,0 +1,215 @@
+# Architecture
+
+No Pressure is a React app that hosts a single 2D canvas game. React handles only loading, the
+input area and the end screen. Everything inside the canvas is drawn by plain TypeScript every frame.
+
+```mermaid
+flowchart TD
+  main[main.tsx] --> App[App.tsx<br/>loading · end screen]
+  App -->|loadAssets| assets[assets.ts<br/>font · sprites · kitten · sounds]
+  App --> GameView[components/GameView.tsx<br/>canvas + press area]
+  GameView -->|new Game| Game[Game.ts<br/>loop · blur · reset]
+  Game --> Time[time.ts<br/>game clock + timeouts]
+  Game --> Actors[Actors.ts<br/>button travel · creatures · endings]
+  Game --> Console[Console.ts<br/>runs the steps · lights · endings]
+  Game --> Stage[Stage.ts<br/>draws each frame]
+  Console --> puzzles[puzzles.ts<br/>the 39-step run]
+  Console --> Screen[ButtonScreen.ts<br/>the cap's display]
+  Console --> audio[audio.ts]
+  puzzles --> Screen
+  puzzles --> Actors
+  Stage --> scenery[draw/scenery.ts<br/>wall · porthole · gauge · sea]
+  Stage --> creatures[draw/creatures.ts<br/>rat · spider]
+```
+
+## Module cards
+
+### `main.tsx` · entry
+Mounts `<App />` in React strict mode and loads `styles.css`.
+
+### `App.tsx` · shell
+- **Does:** loads the assets once, shows "LOADING" (or the error), mounts the game, unlocks audio
+  on the first gesture, and shows "THE END" with the author link and about text.
+- **Talks to:** `assets.ts`, `audio.ts`, `GameView`, `resources.credits`.
+
+### `components/GameView.tsx` · bridge
+- **Does:** creates the `Game` on a canvas and disposes it on unmount. Mouse and touch on the
+  invisible press area (the column over the button) are forwarded as `setHeld(true/false)`.
+- **Note:** the game is created once per asset set; callbacks are read through a ref, so changing
+  them doesn't restart the game.
+
+### `game/Game.ts` · loop
+- **Owns:** `Time`, `Actors`, `Console` and `Stage`.
+- **Does:** runs `requestAnimationFrame`, steps the world (`actors` → `console` → `stage.draw`),
+  resizes the canvas (device pixel ratio capped at 2), and applies the CSS blur (fading and
+  underwater).
+- **API:** `setHeld`, `reset`, `setBlurAmount`, `setUnderwater`, `step(seconds)`, `dispose`.
+- **Dev:** exposes itself as `window.game` in development builds.
+
+### `game/Console.ts` · rules and timeline
+- **Owns:** the run (`puzzles`), the current step, the cap's screen, and the light state read by
+  the stage: `theme`, `glow`, `glowColor`, `lampFraction`, `gauge`.
+- **Does:** counts presses, ticks once per lamp that goes out, judges the current step, and plays
+  the fail (`lose`) and escape (`win`) timelines.
+- **Implements:** `PuzzleHost`, the interface puzzles use to talk back.
+
+### `game/puzzles.ts` · content
+- **Exports:** `Puzzle`, `PuzzleHost` and `createPuzzles(host)`.
+- **Does:** builds a randomized run of 39 steps from 28 groups (`GROUP_ORDER`).
+- **See:** [PUZZLES.md](PUZZLES.md) for every step and its solution.
+
+### `game/Actors.ts` · moving things
+- **State only, no drawing:**
+  - the button travel (`buttonHeight`; a press counts at the bottom);
+  - the rat scene (`walk`, `stand`, `leave`, `ending`);
+  - the spider's spring drop;
+  - the kitten timer;
+  - flood, hatch and climb timers;
+  - screen shake.
+- **API used by puzzles:** `animateRat`, `spiderScare`, `hideSpider`, `jumpscare`.
+
+### `game/Stage.ts` · renderer
+- **Does:** draws a frame from `Console` and `Actors`.
+- **Caches:**
+  - the painted wall and porthole ring, redrawn when the window is resized;
+  - a grain tile.
+- **Order:**
+  1. wall
+  2. darkness and flickering light
+  3. drips
+  4. gauge
+  5. hatch light
+  6. walking rat
+  7. porthole, lamps and cap with the screen
+  8. rat on the button
+  9. spider
+  10. flood
+  11. outside scene while climbing
+  12. kitten
+  13. underwater tint
+  14. vignette
+  15. grain
+
+### `game/draw/scenery.ts` · backdrops
+- `paintBulkhead`: the riveted wall, rust, grime, pipes, valve wheel and floor grating (static).
+- `paintBezel`: the bronze porthole ring with patina, bolts and lamp sockets (static).
+- `drawGauge`: the gauge with a trembling needle.
+- `drawSunrise`, `drawHatchRim`: the outside scene.
+- `DRIPS`: where water drips.
+- `seeded()`: repeatable random numbers.
+
+### `game/draw/creatures.ts` · creatures
+- `drawRat(ctx, x, y, size, pose)`: the clockwork rat, seen from the side. It walks, rears up,
+  and has a silhouette mode for the sunrise.
+- `drawSpider(ctx, x, y, size, seconds, rim)`: the hanging spider, seen from the front, with
+  twitching legs.
+
+### `game/ButtonScreen.ts` · the cap's display
+A 512×512 offscreen canvas: glowing text, lines, circles and sprites from the sprite sheet. The
+stage draws it onto the cap with scan lines and flicker.
+
+### `game/audio.ts` · sound
+- **Does:** keeps a pool of `HTMLAudioElement`s per sound, so rapid presses can overlap. Tags
+  (`music`, `flood`, `underwater`) let a playing instance be stopped. Audio is unlocked on the
+  first user gesture.
+
+### `game/time.ts` · clock
+Game time with timeouts that advance only as the game steps. Timelines freeze with the game
+and never drift from it.
+
+### `game/resources.ts` · settings
+- `config`: volume, mute, max time step.
+- `credits`: the end-screen link and text.
+- `resources`: the font, images and every sound with its volume and pool size.
+
+## A frame
+
+```mermaid
+sequenceDiagram
+  participant RAF as requestAnimationFrame
+  participant G as Game
+  participant A as Actors
+  participant C as Console
+  participant P as Current puzzle
+  participant S as Stage
+  RAF->>G: update(timestamp)
+  G->>G: time.addElapsedSeconds (fires due timeouts)
+  G->>A: update(dt): button travel, creatures, timers
+  G->>C: update(time)
+  C->>C: lamps tick, read held / full press
+  C->>P: update(...), getState(...)
+  P-->>C: null / pass / fail
+  G->>S: draw(console, actors, seconds)
+```
+
+## A step's life
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active: nextPuzzle() → setup()
+  Active --> Active: undecided
+  Active --> Pause: decided (pass or fail)
+  Pause --> Active: passed → chime, next step
+  Pause --> Lose: failed
+  Pause --> Win: final step passed
+  Lose --> [*]: reset after 11.5 s
+  Win --> [*]: THE END after 46 s
+```
+
+## The two endings
+
+**Failing** (`Console.lose`):
+
+| Time | What happens |
+|---:|---|
+| 0 s | Wrong sound, music stops, red alarm, the lamps blink, a death message and skull on the screen, shake |
+| 0.9 s | Big shake; water starts rising (`sound__flood`) |
+| 5.2 s | Underwater: blue tint, blur, `sound__underwater` |
+| 7 s | The light dies |
+| 11.5 s | Reset (in dev builds: resume at the failed step) |
+
+**Escaping** (`Console.win`):
+
+| Time | What happens |
+|---:|---|
+| 0 s | Music stops |
+| 1 s | Rushing water sound |
+| 2–8.5 s | "SURFACING" with the depth counting down 65 → 0 m. The lamp ring fills, a tick at each step, small shakes. |
+| 9.5 s | "YOU MADE IT!" with the smile |
+| 13 s | "UNLOCKING HATCH" |
+| 18 s | Lights off |
+| 21 s | Surfacing sound |
+| 24 s | The hatch opens: a shaft of daylight |
+| 25 s | Creak; a slow daylight blur |
+| 28 s | The view climbs out into the sunrise |
+| 30 s | Ending music |
+| 36 s | The clockwork rat climbs onto the hatch rim |
+| 46 s | THE END with the author link |
+
+## Layout
+
+Everything is sized from **`r`, the porthole's outer radius**:
+`r = min(width × 0.42, height × 0.36)`. The porthole is centred at `(width / 2, height × 0.47)`.
+
+| Part | Where |
+|---|---|
+| Lamp ring | radius 0.725 r, 24 lamps, lamp 0 at the top, counting anticlockwise |
+| Bolts | radius 0.86 r, 8 |
+| Cap | radius 0.535 r; the screen fills 87% of its width |
+| Gauge | right of the porthole on wide screens; above it on tall ones |
+| Valve wheel | left of the porthole on wide screens; below it on tall ones |
+| Floor | from 0.88 × height |
+
+The press area is a centred column 72 % of the screen height wide, over the porthole.
+
+## Development helpers
+
+These exist only in `npm run dev` builds:
+
+- **Checkpoint:** after a failure, the run resumes at the failed step.
+- **`window.game`:** the running game. Useful calls:
+  - `game.actors.jumpscare()`, `game.actors.spiderScare()`, `game.actors.startFlood()`,
+    `game.actors.animateRat('RatWalk')`
+  - `game.console.win()` plays the whole escape ending.
+  - `game.step(1 / 60)` advances one frame by hand. This is handy when the tab is hidden and the
+    browser has stopped animating it.
