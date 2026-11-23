@@ -44,7 +44,11 @@ canvas {
   /* As wide as the porthole; never wider than the screen (on a phone 72vh would overflow it). */
   width: min(72vh, 100vw);
   z-index: 1;
+  /* Long holds must not turn into a scroll, a zoom, pull-to-refresh or a long-press menu. */
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 

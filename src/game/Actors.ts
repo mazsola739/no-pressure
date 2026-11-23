@@ -38,13 +38,11 @@ export class Actors {
 
   private buttonPressed = false;
   private buttonLowering = false;
-  private buttonFullyPressed = false;
 
   /** Back to the start of a run: button up, no creatures, no ending playing. */
   reset(): void {
     this.buttonPressed = false;
     this.buttonLowering = false;
-    this.buttonFullyPressed = false;
     this.buttonHeight = 1;
     this.rat = null;
     this.spider = null;
@@ -57,12 +55,9 @@ export class Actors {
 
   /** Advances the button travel, the creatures and the ending timers by `dt` seconds. */
   update(dt: number): void {
-    // The button travels down while held and pops back up; a press only counts once it bottoms out.
-    const lastHeight = this.buttonHeight;
+    // Each press sends the cap all the way down (from wherever it is) and it pops back up once
+    // let go. Only for show: the console counts a press the moment it starts.
     this.buttonHeight = Math.max(0, Math.min(1, this.buttonHeight + (this.buttonLowering ? -dt : dt) * 15));
-    if (this.buttonHeight === 0 && lastHeight > 0) {
-      this.buttonFullyPressed = true;
-    }
     if (!this.buttonPressed && this.buttonHeight === 0) {
       this.buttonLowering = false;
     } else if (this.buttonPressed && this.buttonHeight === 1) {
@@ -101,21 +96,15 @@ export class Actors {
     this.shakeAmount = Math.max(0, this.shakeAmount - dt * 0.8);
   }
 
-  /** The player started holding the button. */
+  /** The player started holding the button: the cap starts a stroke, even if let go at once. */
   buttonPress(): void {
     this.buttonPressed = true;
+    this.buttonLowering = true;
   }
 
   /** The player let go of the button. */
   buttonRelease(): void {
     this.buttonPressed = false;
-  }
-
-  /** True once per press that reached the bottom. */
-  consumeFullPress(): boolean {
-    const pressed = this.buttonFullyPressed;
-    this.buttonFullyPressed = false;
-    return pressed;
   }
 
   /** Current button travel: 1 = up, 0 = fully pressed. */

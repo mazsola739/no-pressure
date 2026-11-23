@@ -8,8 +8,13 @@ The puzzles live in [`src/game/puzzles.ts`](../src/game/puzzles.ts).
 
 ## How a step is judged
 
-- **A press counts** once the button has travelled all the way down. Holding it still counts as
-  one press.
+- **A press counts** the moment it starts, however short or quick it is: even a tap that begins
+  and ends between two frames, and taps faster than the cap can travel. Holding it still counts as
+  one press. The button cap always travels all the way down, but only for show.
+- **Input:** the left mouse button, a pen or any number of fingers on the column over the button.
+  The button is held while at least one of them is down. A finger still down from the step
+  before (or from an info screen) doesn't count: let go and press again, or use another finger.
+  Letting go outside the column, or switching to another window or tab, counts as letting go.
 - **Counting steps** ("press 5 times", "once per side", ...) are judged when the time runs out.
   Pressing too many times only fails at the end.
 - **"Do not press" steps** fail on the first press and pass when the time runs out.

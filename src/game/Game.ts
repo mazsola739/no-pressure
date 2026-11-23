@@ -35,7 +35,22 @@ export class Game implements ConsoleWorld {
     }
   }
 
-  /** Input from the UI. */
+  /** Input from the UI: a pointer (mouse button, pen, finger) went down on the button. */
+  pointerDown(id: number): void {
+    this.console.pointerDown(id);
+  }
+
+  /** Input from the UI: that pointer let go. */
+  pointerUp(id: number): void {
+    this.console.pointerUp(id);
+  }
+
+  /** Input from the UI: let go of everything (focus lost, tab hidden). */
+  releaseAll(): void {
+    this.console.releaseAll();
+  }
+
+  /** One virtual pointer held or let go (handy from the dev console: `game.setHeld(true)`). */
   setHeld(held: boolean): void {
     this.console.setHeld(held);
   }
@@ -70,7 +85,7 @@ export class Game implements ConsoleWorld {
   step(seconds: number): void {
     this.time.addElapsedSeconds(Math.min(seconds, config.maxTimestep));
 
-    // The console reads the button travel of the same frame.
+    // The cap's travel first, then the console reads the input and judges the step.
     this.actors.update(this.time.elapsedSeconds);
     this.console.update(this.time);
 

@@ -46,7 +46,13 @@ export class Console implements PuzzleHost {
   glow = 0;
 
   private targetGlow = 0;
-  private held = false;
+  /** The pointers (mouse, pen, fingers) on the button, by id. */
+  private readonly pointers = new Set<number>();
+  /**
+   * Pointers that were already down when the current step started, or during an info screen:
+   * they don't hold the button, so another finger can still press and let go.
+   */
+  private readonly stalePointers = new Set<number>();
   private puzzles: Puzzle[] = [];
   /** Dev builds only: the failed step and the rest of the run, replayed after the next reset. */
   private checkpoint: Puzzle[] | null = null;
@@ -54,6 +60,8 @@ export class Console implements PuzzleHost {
   private firstUpdate = false;
   private presses = 0;
   private pressed = false;
+  /** Presses that arrived since the last frame (kept even if they were let go before the frame). */
+  private pendingDowns = 0;
 
   constructor(sprites: HTMLImageElement, private readonly world: ConsoleWorld) {
     this.screen = new ButtonScreen(sprites);
@@ -84,9 +92,45 @@ export class Console implements PuzzleHost {
     this.world.setBlurAmount(amount, fade);
   }
 
-  /** Input from the UI. */
+  /** Input from the UI: pointer `id` went down on the button. */
+  pointerDown(id: number): void {
+    if (!this.held) {
+      this.pendingDowns++;
+    }
+    this.pointers.add(id);
+    this.stalePointers.delete(id);
+  }
+
+  /** Input from the UI: pointer `id` let go (or was cancelled). */
+  pointerUp(id: number): void {
+    this.pointers.delete(id);
+    this.stalePointers.delete(id);
+  }
+
+  /** Input from the UI: every pointer let go (the window lost focus, the tab was hidden). */
+  releaseAll(): void {
+    this.pointers.clear();
+    this.stalePointers.clear();
+  }
+
+  /** One virtual pointer held or let go (for the dev console and tests). */
   setHeld(held: boolean): void {
-    this.held = held;
+    if (held) {
+      this.pointerDown(-1);
+    } else {
+      this.pointerUp(-1);
+    }
+  }
+
+  /** The button is held while a pointer that went down during this step is still down. */
+  private get held(): boolean {
+    return this.pointers.size > this.stalePointers.size;
+  }
+
+  /** Ignores the pointers that are down now, and any press not yet seen. */
+  private dropInput(): void {
+    this.pointers.forEach(id => this.stalePointers.add(id));
+    this.pendingDowns = 0;
   }
 
   /** Starts a new run (or, in dev builds after a loss, resumes at the failed step). */
@@ -129,25 +173,35 @@ export class Console implements PuzzleHost {
 
     // Info screens ignore input.
     if (puzzle.getState === undefined) {
-      this.held = false;
+      this.dropInput();
     }
 
-    if (this.held !== this.pressed) {
-      this.pressed = this.held;
+    // A press counts the moment it starts; the cap's travel is only for show. Presses that
+    // started (and maybe ended) between two frames all count, shown as one press this frame. If
+    // the button was down, they first show as a release now and the press next frame.
+    let held = this.held;
+    let downs = 1;
+    if (this.pendingDowns > 0) {
+      if (this.pressed) {
+        held = false;
+      } else {
+        held = true;
+        downs = this.pendingDowns;
+        this.pendingDowns = 0;
+      }
+    }
+    if (held !== this.pressed) {
+      this.pressed = held;
       pressChange = true;
 
       if (this.pressed) {
+        this.presses += downs;
         audio.play('sound__button_press');
         actors.buttonPress();
       } else {
         audio.play('sound__button_release');
         actors.buttonRelease();
       }
-    }
-
-    if (actors.consumeFullPress()) {
-      this.presses++;
-      pressChange = true;
     }
 
     if (puzzle.update !== undefined) {
@@ -164,9 +218,13 @@ export class Console implements PuzzleHost {
       return;
     }
 
-    this.theme = 'off';
-    this.screen.clear();
-    audio.play('sound__switch');
+    // The button goes dark a moment later, so the press that ended the step still sinks lit
+    // (one stroke of the cap takes 1/15 s).
+    time.setTimeout(() => {
+      this.theme = 'off';
+      this.screen.clear();
+      audio.play('sound__switch');
+    }, 80);
     actors.buttonRelease();
     // A step can end while its spider is still hanging there (an early press); send it away.
     actors.hideSpider();
@@ -193,7 +251,6 @@ export class Console implements PuzzleHost {
       audio.play('music__ingame', { loop: true, restart: false, tag: 'music' });
     }
 
-    this.world.actors.consumeFullPress();
     this.screen.clear();
 
     const puzzle = this.puzzles.shift();
@@ -207,7 +264,7 @@ export class Console implements PuzzleHost {
     this.secondsLeft = this.duration;
     this.firstUpdate = true;
 
-    this.held = false;
+    this.dropInput();
     this.presses = 0;
     this.pressed = false;
 

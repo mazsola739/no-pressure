@@ -35,8 +35,14 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
 - **Talks to:** `assets.ts`, `audio.ts`, `GameView`, `resources.credits`.
 
 ### `components/GameView.tsx` · bridge
-- **Does:** creates the `Game` on a canvas and disposes it on unmount. Mouse and touch on the
-  invisible press area (the column over the button) are forwarded as `setHeld(true/false)`.
+- **Does:** creates the `Game` on a canvas and disposes it on unmount. Pointer input on the
+  invisible press area (the column over the button) is forwarded one pointer at a time as
+  `pointerDown(id)` / `pointerUp(id)`:
+  - the left mouse button (followed by its button bit, so chords with other buttons work), a pen,
+    or any number of fingers;
+  - each pointer is captured, so a release outside the column still arrives;
+  - switching windows or hiding the tab sends `releaseAll()`;
+  - `touch-action: none` keeps long holds from turning into scrolls, zooms or long-press menus.
 - **Note:** the game is created once per asset set; callbacks are read through a ref, so changing
   them doesn't restart the game.
 
@@ -45,7 +51,8 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
 - **Does:** runs `requestAnimationFrame`, steps the world (`actors` → `console` → `stage.draw`),
   resizes the canvas (device pixel ratio capped at 2), and applies the CSS blur (fading and
   underwater).
-- **API:** `setHeld`, `reset`, `setBlurAmount`, `setUnderwater`, `step(seconds)`, `dispose`.
+- **API:** `pointerDown`, `pointerUp`, `releaseAll`, `setHeld` (one virtual pointer, for the dev
+  console), `reset`, `setBlurAmount`, `setUnderwater`, `step(seconds)`, `dispose`.
 - **Dev:** exposes itself as `window.game` in development builds.
 
 ### `game/Console.ts` · rules and timeline
@@ -53,6 +60,14 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
   the stage: `theme`, `glow`, `glowColor`, `lampFraction`, `gauge`.
 - **Does:** counts presses, ticks once per lamp that goes out, judges the current step, and plays
   the fail (`lose`) and escape (`win`) timelines.
+- **Input:**
+  - The button is held while a pointer that went down during the current step is down. Pointers
+    already down when a step starts, or during an info screen, are ignored (`stalePointers`),
+    so another finger can still press and let go.
+  - A press counts the moment it starts. Presses that arrive between two frames are all counted
+    (`pendingDowns`), even if they were let go before the frame; they show as one press.
+  - When a step is decided, the button goes dark 80 ms later, so the deciding press still sinks
+    lit.
 - **Implements:** `PuzzleHost`, the interface puzzles use to talk back.
 
 ### `game/puzzles.ts` · content
@@ -62,7 +77,7 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
 
 ### `game/Actors.ts` · moving things
 - **State only, no drawing:**
-  - the button travel (`buttonHeight`; a press counts at the bottom);
+  - the button travel (`buttonHeight`; the cap goes all the way down on every press, only for show);
   - the rat scene (`walk`, `stand`, `leave`, `ending`);
   - the spider's spring drop;
   - the kitten timer;
@@ -167,7 +182,7 @@ sequenceDiagram
   G->>G: time.addElapsedSeconds (fires due timeouts)
   G->>A: update(dt): button travel, creatures, timers
   G->>C: update(time)
-  C->>C: lamps tick, read held / full press
+  C->>C: lamps tick, read held and new presses
   C->>P: update(...), getState(...)
   P-->>C: null / pass / fail
   G->>S: draw(console, actors, seconds)
