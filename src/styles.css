@@ -41,7 +41,8 @@ canvas {
   height: 100%;
   margin: 0 auto;
   position: relative;
-  width: 72vh;
+  /* As wide as the porthole; never wider than the screen (on a phone 72vh would overflow it). */
+  width: min(72vh, 100vw);
   z-index: 1;
   -webkit-tap-highlight-color: transparent;
   user-select: none;

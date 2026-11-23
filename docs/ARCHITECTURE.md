@@ -200,7 +200,8 @@ Everything is sized from **`r`, the porthole's outer radius**:
 | Valve wheel | left of the porthole on wide screens; below it on tall ones |
 | Floor | from 0.88 × height |
 
-The press area is a centred column 72 % of the screen height wide, over the porthole.
+The press area is a centred column over the porthole: 72 % of the screen height wide, but never
+wider than the screen.
 
 ## Development helpers
 

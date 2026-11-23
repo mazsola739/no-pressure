@@ -7,13 +7,14 @@ export interface RatPose {
   rear: number;
   /** Face left instead of right. */
   flip: boolean;
-  /** Backlit: dark shapes with a warm rim, for the sunrise. */
+  /** Backlit for the sunrise: everything a flat dark shape, only the eye still glows. */
   silhouette: boolean;
   seconds: number;
 }
 
 /**
- * A wind-up rat standing with its hind feet at (x, y), `s` ≈ body length.
+ * A wind-up rat. (x, y) is the ground point under the middle of its body; its hind feet, the
+ * pivot it rears up around, are 0.3 s behind that. `s` ≈ the length of its barrel body.
  * Brass barrel body, iron legs, copper ear, glowing eye, turning key and a beaded tail.
  */
 export function drawRat(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, pose: RatPose): void {

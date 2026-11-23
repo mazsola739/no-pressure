@@ -168,6 +168,8 @@ export class Console implements PuzzleHost {
     this.screen.clear();
     audio.play('sound__switch');
     actors.buttonRelease();
+    // A step can end while its spider is still hanging there (an early press); send it away.
+    actors.hideSpider();
 
     const delay = puzzle.getDelay?.() ?? 1000 + Math.random() * 1500;
     this.lastPuzzle = puzzle;
