@@ -33,6 +33,7 @@ export interface PuzzleHost {
   /** Seconds left of the current step; negative once timed out. */
   secondsLeft: number;
   readonly lastPuzzle: Puzzle | null;
+  /** The kitten has popped up in this session; it comes only once (kept across runs). */
   jumpscareDone: boolean;
   /** The wall gauge's needle, 0–1 (0.8 and up is the red zone); null lets it drift on its own. */
   gauge: number | null;
@@ -67,7 +68,8 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
   let ratAppearsIn: number | null = null;
   let ratSeenFor = 0;
   let isCaptain: boolean | null = null;
-  let likesSurprises = false;
+  /** Said yes to surprises, and the kitten hasn't been seen yet this session. */
+  let kittenArmed = false;
   let gaugePeak = 0;
   let depth = 0;
   let readings: number[] = [];
@@ -496,30 +498,26 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
       },
       getState: (timeout, presses) => atTimeout(timeout, () => presses === bubbleCount),
     }],
-    // 21: opt-in "jumpscare"; always passes
+    // 21: opt-in "jumpscare"; always passes. The kitten comes once per session: once it has been
+    // seen, a yes here arms nothing (and the music keeps playing).
     [{
       setup: () => {
         host.duration = DEFAULT_DURATION;
         lines('press if you like', 'surprises', 42);
       },
-      update: (_lastSeconds, _seconds, presses, _pressed, pressChange) => {
-        if (pressChange && presses > 0) {
-          likesSurprises = true;
-        }
-      },
       getState: (timeout, presses) => {
         if (presses === 0 && !timeout) {
           return null;
         }
-        likesSurprises = presses > 0;
-        if (!host.jumpscareDone && presses > 0) {
+        kittenArmed = presses > 0 && !host.jumpscareDone;
+        if (kittenArmed) {
           audio.stop('music');
         }
         return true;
       },
-      getDelay: () => (likesSurprises && !host.jumpscareDone ? 8000 : 2000),
+      getDelay: () => (kittenArmed ? 8000 : 2000),
     }],
-    // 22: the surprise comes on the 8th press, if asked for
+    // 22: the surprise comes on the 8th press, if asked for (and not seen yet this session)
     [{
       presses: pressesLeft,
       setup: () => {
@@ -532,7 +530,7 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         }
       },
       getState: (timeout, presses) => {
-        if (likesSurprises && presses > 7) {
+        if (kittenArmed && presses > 7) {
           audio.play('sound__scare');
           animations.jumpscare();
           host.setBlurAmount(0.05, 0.5);
@@ -541,7 +539,7 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         }
         return atTimeout(timeout, () => presses === pressesLeft);
       },
-      getDelay: () => (likesSurprises ? 5000 : 2000),
+      getDelay: () => (kittenArmed ? 5000 : 2000),
     }],
     // 23: remember a number
     [{

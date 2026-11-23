@@ -67,8 +67,8 @@ flowchart LR
 | 30 | Captain | **Must agree with step 11.** |
 | 31 | Bubbles | Press once per bubble (3–7). |
 | 32 | Timing | The last timing order. |
-| 33 | Surprises | "Press if you like surprises": always passes. Pressing arms the kitten. |
-| 34 | Presses left | Press exactly 10 times. If you said yes in step 33, the 8th press brings the kitten (with the scare sound) and passes the step. |
+| 33 | Surprises | "Press if you like surprises": always passes. Pressing arms the kitten, but only once per session: after it has popped up, a yes arms nothing. |
+| 34 | Presses left | Press exactly 10 times. If step 33 armed the kitten, the 8th press brings it (with the scare sound) and passes the step. |
 | 35 | *Remember* | A number from 2 to 6 is shown. **Remember it.** |
 | 36 | Fish recall | Press once per fish you counted in step 15. |
 | 37 | Number recall | Press as many times as the number from step 35. |
@@ -83,7 +83,7 @@ flowchart TD
   L1[19: the next order is a lie] --> U4[20: do the opposite]
   R2[23: cat rule] --> U5[24: cat + 'press now!' → don't]
   G1[25: gauge step wants a press] --> U6[26: copy → press]
-  S1[33: like surprises?] --> U7[34: kitten on the 8th press]
+  S1[33: like surprises?] --> U7[34: kitten on the 8th press, once per session]
   N1[35: remember a number] --> U8[37: press that many times]
 ```
 
@@ -165,7 +165,7 @@ The pressure gauge on the wall (upper right; above the button on a phone) has a 
 | 28 | WAIT FOR HALF THE LAMPS, THEN PRESS | pressing once 12 or fewer of the 24 lamps are lit (from 9.17 s of the 20 s). An earlier press fails. The spider drops in at 7 s and leaves at 12 s. |
 | 29 | PRESS WHEN THE DEPTH IS UNDER 10 M | pressing while the shown depth is below 10. A new reading every half second; the number falls with the odd jump back up. It is always under 10 by 8 s (of 12) and stays there. |
 | 31 | PRESS ONCE PER BUBBLE | exactly as many presses as circles (3–7) |
-| 34 | 10 PRESSES LEFT | exactly 10 presses in 12 s, or 8 if you asked for surprises |
+| 34 | 10 PRESSES LEFT | exactly 10 presses in 12 s, or 8 if step 33 armed the kitten (first time this session only) |
 | 36 | PRESS ONCE PER FISH YOU COUNTED | the fish count from step 15 |
 | 37 | PRESS AS MANY TIMES AS YOU REMEMBER | the number from step 35 |
 | 39 | PRESS TO SURFACE | pressing (no time limit) |

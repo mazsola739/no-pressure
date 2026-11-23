@@ -36,6 +36,7 @@ export class Console implements PuzzleHost {
   duration = 0;
   secondsLeft = 0;
   lastPuzzle: Puzzle | null = null;
+  /** Never reset by a new run: the kitten comes once per session (until the page is reloaded). */
   jumpscareDone = false;
   gauge: number | null = null;
 
