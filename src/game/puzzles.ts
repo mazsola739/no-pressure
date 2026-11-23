@@ -1,4 +1,4 @@
-import { RAT_WALK_SECONDS, type Actors } from './Actors';
+import { RAT_LEAVE_SECONDS, RAT_WALK_SECONDS, type Actors } from './Actors';
 import * as audio from './audio';
 import { Sprite, type ButtonScreen, type SpriteIndex } from './ButtonScreen';
 
@@ -41,6 +41,11 @@ export interface PuzzleHost {
 }
 
 const DEFAULT_DURATION = 6;
+/**
+ * When the walking rat counts as having run by: its barrel body is past the right edge on every
+ * screen shape by about 4.3 s, and its tail tip is gone at 4.43–4.47 s.
+ */
+const RAT_PASSED_SECONDS = RAT_WALK_SECONDS - 0.2;
 /** The wall gauge's red zone starts here. */
 const GAUGE_RED = 0.8;
 
@@ -303,7 +308,9 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
       },
       disableFlash: true,
     }, {
-      // No time limit: the clock only starts once the button is held.
+      // The rat rule (always press for a rat, step 9) holds here too: keep holding while the rat
+      // runs by, let go once it has passed. Letting go before it comes, or while it is still
+      // crossing, fails. No time limit: the rat's timer only starts once the button is held.
       presses: 1,
       setup: () => {
         ratAppearsIn = null;
@@ -328,11 +335,15 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         }
       },
       getState: (_timeout, _presses, pressed) => {
-        // Still holding: fine until the rat has crossed the whole floor (plus a moment).
-        if (ratAppearsIn === null || pressed) {
-          return ratSeenFor > RAT_WALK_SECONDS + 0.5 ? false : null;
+        if (ratAppearsIn === null) {
+          return null;
         }
-        return ratAppearsIn <= 0;
+        // Still holding: fine until a while after the rat has left (it is gone at about 4.4 s).
+        if (pressed) {
+          return ratSeenFor > RAT_WALK_SECONDS + 2.5 ? false : null;
+        }
+        // Let go: right once the rat has all but run by.
+        return ratAppearsIn <= 0 && ratSeenFor >= RAT_PASSED_SECONDS;
       },
     }],
     // 8: copy your last move
@@ -348,20 +359,24 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         return (host.lastPuzzle?.presses ?? 0) > 0 ? presses > 0 : presses === 0;
       },
     }],
-    // 9: a rule for later
+    // 9: a rule for later, about the wind-up rat (the same one that walks the floor and climbs the
+    // button). It holds for the rest of the run: the "do not press" rat, the rat-hold step, the
+    // rat on the button.
     [{
       setup: () => {
         host.duration = DEFAULT_DURATION * 0.75;
-        lines('new rule: always', 'press for a fish', 40);
+        screen.text('new rule: always', 0, -125, 40);
+        screen.text('press for a rat', 0, -70, 40);
+        screen.sprite(Sprite.Rat, 0, 75, 180, 180);
       },
     }],
-    // 10: the fish rule beats the text
+    // 10: the rat rule beats the text
     [{
       presses: 1,
       setup: () => {
         host.duration = DEFAULT_DURATION;
         screen.text('do not press', 0, -80);
-        screen.sprite(Sprite.Fish, 0, 70, 200, 200);
+        screen.sprite(Sprite.Rat, 0, 70, 200, 200);
       },
       getState: (timeout, presses) => pressToPass(presses, timeout),
     }],
@@ -438,6 +453,9 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         }
         return state;
       },
+      // Long enough for the rat to have run off before the next step lights up: under the rat
+      // rule, a rat still on the floor there would invite a press.
+      getDelay: () => RAT_LEAVE_SECONDS * 1000 + 100 + Math.random() * 1000,
     }],
     // 18: a spider drops in at half time
     [{

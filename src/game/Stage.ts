@@ -242,8 +242,9 @@ export class Stage {
     }
 
     if (actors.rat !== null && actors.rat.mode === 'walk') {
-      // Nose just inside the left edge when it appears (the rat step accepts letting go from
-      // then on), tail just past the right edge when it ends, in RAT_WALK_SECONDS.
+      // Nose just inside the left edge when it appears, tail just past the right edge when it
+      // ends, in RAT_WALK_SECONDS. (The rat-hold step accepts letting go from RAT_PASSED_SECONDS,
+      // when the barrel is off every screen; see puzzles.ts.)
       const t = actors.rat.t / RAT_WALK_SECONDS;
       const x0 = -r * 0.34;
       const x1 = w + r * 0.52;
@@ -405,7 +406,7 @@ export class Stage {
 
   /** The rat up on the bezel, standing and sniffing; when leaving it leaps off to the right and scurries away. */
   private drawRatOnButton(mode: 'stand' | 'leave', t: number, seconds: number): void {
-    const { cx, cy, r } = this.layout;
+    const { w, cx, cy, r } = this.layout;
     const a = 0.75;
     const sx = cx + Math.sin(a) * r * 0.88;
     const sy = cy - Math.cos(a) * r * 0.88;
@@ -415,7 +416,8 @@ export class Stage {
     }
     const p = t / RAT_LEAVE_SECONDS;
     const jump = Math.min(1, p / 0.45);
-    const x = sx + p * r * 2.2;
+    // Off the right edge by the end (tail and drawn frame included), however wide the screen.
+    const x = sx + p * Math.max(r * 2.2, w + r * 0.6 - sx);
     const groundY = sy + (this.ratGround() - sy) * jump;
     const y = groundY - Math.sin(Math.min(1, jump) * Math.PI) * r * 0.35;
     drawRat(this.ctx, x, y, r * 0.3, { phase: t * 18, rear: Math.max(0, 0.85 - p * 4), flip: false, silhouette: false, seconds }, this.ratArt);

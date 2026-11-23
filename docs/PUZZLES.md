@@ -43,11 +43,11 @@ flowchart LR
 | 6 | Timing | One of the timing orders. |
 | 7 | Gauge | Watch the wall gauge. |
 | 8 | Counting | Another counting order. |
-| 9 | *Rule* | "New rule: always press for a fish." **Remember it.** |
+| 9 | *Rule* | "New rule: always press for a rat", with the wind-up rat. **Remember it:** it holds for the rest of the run. |
 | 10 | Shapes | Another shape. |
 | 11 | Captain | Answer freely; **your answer sets your role** (see below). |
 | 12 | Timing | Another timing order. |
-| 13 | Fish | Says "do not press" next to a fish. **Press** (the fish rule wins). |
+| 13 | Rat | Says "do not press" next to the wind-up rat. **Press** (the rat rule wins). |
 | 14 | Holding | One of the holding orders. |
 | 15 | *Count the fish* | 2–5 fish are shown. **Remember how many.** |
 | 16 | Anchors | Press once per anchor (2–4). |
@@ -55,7 +55,7 @@ flowchart LR
 | 18 | Counting | Another counting order. |
 | 19 | *Liar* | "The next order is a lie." |
 | 20 | The lie | Do the **opposite**: "press" → don't; "do not press" → press. |
-| 21 | Rat | A rat stands on the button: **press once** to shoo it away. |
+| 21 | Rat | A rat stands on the button: **press once** to shoo it away (the rat rule agrees). |
 | 22 | Shapes | The last shape. |
 | 23 | *Rule* | "New rule: never press for a cat." **Remember it.** |
 | 24 | Cat | Says "press now!" next to a cat. **Don't press.** |
@@ -77,7 +77,8 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  R1[9: fish rule] --> U1[13: fish + 'do not press' → press]
+  R1[9: rat rule] --> U1[13: rat + 'do not press' → press]
+  R1 --> U9[14 / 27: hold while the rat runs by]
   F1[15: count the fish] --> U2[36: press once per fish]
   C1[11: captain answer] --> U3[30: must match]
   L1[19: the next order is a lie] --> U4[20: do the opposite]
@@ -150,13 +151,13 @@ The pressure gauge on the wall (upper right; above the button on a phone) has a 
 | Screen | Pass by | Time |
 |---|---|---:|
 | HOLD IT DOWN FOR 3 SECONDS | holding without letting go for 3 s; releasing early fails | 9 |
-| HOLD UNTIL A RAT RUNS BY. THEN LET GO | hold. 2–6 s later a rat runs across the floor (4.5 s). Let go any time after it appears; still holding 5 s after it appeared fails, and so does letting go before it appears. | no limit until you hold |
+| HOLD UNTIL A RAT RUNS BY. THEN LET GO | hold. 2–6 s later the wind-up rat runs across the floor (4.5 s). The rat rule says press for a rat, so **keep holding while it runs** and let go once it has run by: from 4.3 s after it appeared (its body is off the screen then; the tail is gone by about 4.5 s). Letting go before that, or still holding 7 s after it appeared, fails. | no limit until you hold |
 
 ### One-offs
 
 | Step | Screen | Pass by |
 |---|---|---|
-| 13 | DO NOT PRESS + fish | pressing (fish rule) |
+| 13 | DO NOT PRESS + rat | pressing (rat rule) |
 | 16 | PRESS ONCE PER ANCHOR | exactly as many presses as anchors (2–4) |
 | 20 | PRESS / DO NOT PRESS | the opposite (it's the lie) |
 | 21 | A RAT IS ON THE BUTTON. SHOO IT | pressing, within 7.5 s |

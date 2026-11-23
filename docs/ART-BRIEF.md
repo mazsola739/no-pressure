@@ -233,8 +233,9 @@ Shown on the button's small round screen, often very small: anchors and fish app
 - **Canvas:** 2048 × 2048 each, **white on transparent**, centred, ink kept inside the circle.
   The game adds the glow and the scan lines.
 - **Style:** bold, simple silhouettes. Thin lines disappear.
-- **The set:** `skull`, `cat` (kitten head), `fish`, `anchor`, `smile`, `triangle`, `square`,
-  `pentagon`, `hexagon`. `rat` and `spider` are optional; no step shows them yet.
+- **The set:** `rat` (the wind-up rat, with its key: the rat-rule screen and the "do not press"
+  rat step show it large), `skull`, `cat` (kitten head), `fish`, `anchor`, `smile`, `triangle`,
+  `square`, `pentagon`, `hexagon`. `spider` is optional; no step shows it yet.
 - **Shapes:** the triangle, square, pentagon and hexagon must clearly have 3, 4, 5 and 6 sides.
   Players count them.
 
