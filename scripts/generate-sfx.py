@@ -1,10 +1,14 @@
 """
-Synthesizes license-free versions of the game's sound effects and the ending music.
+Synthesizes sound effects and the ending music from scratch with numpy: damped resonators,
+filtered noise, buzzes and simple instruments.
 
-Each sound is modelled on the measured profile of the effect it replaces (length, loudness,
-frequency range, envelope), but built from scratch with numpy: damped resonators, filtered
-noise, buzzes and simple instruments. Output defaults to `<name>_new.<ext>` next to the
-originals so nothing is overwritten; pass --final to write the real file names.
+The game uses two of them: the wrong-answer buzz and the ending music. The other effects in
+public/sounds/ are the original game's, which the owner chose to keep (see README.md); their
+generators stay here for reference and only ever write `<name>_new.<ext>` files, so they can be
+listened to side by side but never replace the originals.
+
+Output defaults to `<name>_new.<ext>`; --final writes the real file names of the sounds the
+game uses from here.
 
 Usage: python scripts/generate-sfx.py [--only name,name] [--final] [--seed N]
 """
@@ -517,10 +521,14 @@ def write(path: Path, stereo: np.ndarray) -> None:
         w.writeframes(pcm.tobytes())
 
 
+# The sounds the game plays from this script; the rest of public/sounds/ is the original game's.
+IN_GAME = {'sound__wrong', 'music__ending'}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--only', help='comma-separated sound names (without extension)')
-    parser.add_argument('--final', action='store_true', help='write the real file names instead of *_new')
+    parser.add_argument('--final', action='store_true', help='write the real file names (only for the sounds the game uses from here)')
     parser.add_argument('--seed', type=int, default=11)
     args = parser.parse_args()
 
@@ -529,7 +537,10 @@ def main() -> None:
         build, ext, target, ceiling = SOUNDS[name]
         left, right = build(stable_rng(args.seed, name))
         stereo = finish(left, right, target, ceiling)
-        path = OUT / (f'{name}.{ext}' if args.final else f'{name}_new.{ext}')
+        final = args.final and name in IN_GAME
+        if args.final and not final:
+            print(f'  {name}: the game keeps the original file; writing {name}_new.{ext} instead')
+        path = OUT / (f'{name}.{ext}' if final else f'{name}_new.{ext}')
         write(path, stereo)
         print(f'wrote {path.name}: {len(stereo) / SR:.2f}s, peak {np.abs(stereo).max():.2f}')
 
