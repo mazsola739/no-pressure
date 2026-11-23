@@ -210,6 +210,9 @@ The escape ending: the view from the open hatch onto the sea at sunrise.
   218 px and the hub at about 40 px.
 - **Exactly 5 spokes.** A puzzle asks the player to count them.
 - Red paint, worn and rusty.
+- **Brightness:** final. The game draws the wheel after the room's darkness, under a small warm
+  lamp of its own (like the gauge), so the spokes stay easy to count. Paint it clearly red, as
+  if well lit; don't darken it to match the wall.
 
 ## 10. Gauge face
 

@@ -3,7 +3,7 @@
  * and the sunrise sea the player climbs out into. Each can be replaced by drawn art; see
  * docs/ART-BRIEF.md and layout.ts.
  */
-import { frameX, frameY, placeRound, type Frame, type WallFeatures } from '../layout';
+import { frameY, type Frame, type WallFeatures } from '../layout';
 
 /** Deterministic pseudo-random numbers, so the painted scenery looks the same every time. */
 export function seeded(seed: number): () => number {
@@ -57,30 +57,20 @@ function flange(ctx: CanvasRenderingContext2D, x: number, y: number, thickness: 
   }
 }
 
-/** Drawn art for the wall (any of it may be missing). */
-export interface WallArt {
-  /** The wall painting for this screen shape (plates, pipes, floor). */
-  wall?: HTMLImageElement;
-  /** The valve wheel, 512 px with the rim's centre line at radius 200 px. */
-  wheel?: HTMLImageElement;
-}
-
 /**
  * Paints the static wall into a canvas the size of the screen: the painted wall if there is one
  * (scaled to cover the screen through `frame`), otherwise the code-drawn plates, pipes and floor;
- * then the soot at the top and bottom, and the valve wheel where `features` (mapped through
- * `frame`) put it.
+ * then the soot at the top and bottom. The valve wheel is not part of it: the stage draws it each
+ * frame under its own lamp (see drawValveWheel).
  */
-export function paintBulkhead(
-  w: number, h: number, frame: Frame, features: WallFeatures, art: WallArt, screen: WallFeatures = features,
-): HTMLCanvasElement {
+export function paintBulkhead(w: number, h: number, frame: Frame, features: WallFeatures, wall?: HTMLImageElement): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
 
-  if (art.wall !== undefined) {
-    ctx.drawImage(art.wall, frame.ox, frame.oy, frame.w * frame.k, frame.h * frame.k);
+  if (wall !== undefined) {
+    ctx.drawImage(wall, frame.ox, frame.oy, frame.w * frame.k, frame.h * frame.k);
   } else {
     paintWall(ctx, w, h, features);
   }
@@ -94,37 +84,45 @@ export function paintBulkhead(
   ctx.fillStyle = soot;
   ctx.fillRect(0, 0, w, h);
 
-  // On the painting's pipe if possible; see placeRound for the screens where that can't work.
-  const wheel = placeRound(
-    { x: frameX(frame, features.vx), y: frameY(frame, features.wheelY), radius: features.wheelR * frame.k },
-    { x: screen.vx, y: screen.wheelY, radius: screen.wheelR },
-    w, h,
-  );
-  const { x: wheelX, y: wheelY, radius: wheelR } = wheel;
-  if (art.wheel !== undefined) {
-    const size = (wheelR * 512) / 200;
-    ctx.drawImage(art.wheel, wheelX - size / 2, wheelY - size / 2, size, size);
-  } else {
-    drawValveWheel(ctx, wheelX, wheelY, wheelR, wheelR / 0.2);
-  }
-
   return canvas;
 }
 
-/** The red valve wheel with its 5 spokes (a puzzle counts them). */
-function drawValveWheel(ctx: CanvasRenderingContext2D, x: number, y: number, wheelR: number, unit: number): void {
-  ctx.strokeStyle = '#6e1c16';
-  ctx.lineWidth = unit * 0.035;
-  ctx.beginPath();
-  ctx.arc(x, y, wheelR, 0, Math.PI * 2);
-  ctx.stroke();
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + Math.cos(a) * wheelR, y + Math.sin(a) * wheelR);
-    ctx.stroke();
+/**
+ * The red valve wheel with its 5 spokes (a puzzle counts them), centred at (x, y) with the rim's
+ * centre line at `wheelR`; or the drawn `art` (512 px, rim at radius 200 px) in its place.
+ */
+export function drawValveWheel(ctx: CanvasRenderingContext2D, x: number, y: number, wheelR: number, art?: HTMLImageElement): void {
+  if (art !== undefined) {
+    const size = (wheelR * 512) / 200;
+    ctx.drawImage(art, x - size / 2, y - size / 2, size, size);
+    return;
   }
+  const unit = wheelR / 0.2;
+  const spokes = () => {
+    ctx.beginPath();
+    ctx.arc(x, y, wheelR, 0, Math.PI * 2);
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2;
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + Math.cos(a) * wheelR, y + Math.sin(a) * wheelR);
+    }
+  };
+  ctx.lineCap = 'round';
+  // A dark edge, the red paint, and a thin highlight along the top of the rim.
+  spokes();
+  ctx.strokeStyle = '#2a0b08';
+  ctx.lineWidth = unit * 0.05;
+  ctx.stroke();
+  spokes();
+  ctx.strokeStyle = '#a4322a';
+  ctx.lineWidth = unit * 0.035;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, wheelR - unit * 0.006, Math.PI * 1.08, Math.PI * 1.75);
+  ctx.strokeStyle = 'rgba(255,170,150,0.55)';
+  ctx.lineWidth = unit * 0.01;
+  ctx.stroke();
+  ctx.lineCap = 'butt';
   rivet(ctx, x, y, unit * 0.04);
 }
 
@@ -198,7 +196,7 @@ export function paintWall(ctx: CanvasRenderingContext2D, w: number, h: number, f
     ctx.fillRect(sx, sy, Math.max(1, unit * 0.006), h * 0.7);
   }
 
-  // Two pipes along the top with flanges, and the vertical pipe (the valve wheel is added later).
+  // Two pipes along the top with flanges, and the vertical pipe (the stage draws the valve wheel on it each frame).
   const { thick, topPipe, lowPipe, vx } = features;
   pipe(ctx, 0, topPipe, w, topPipe, thick);
   pipe(ctx, 0, lowPipe, w, lowPipe, thick * 0.6);

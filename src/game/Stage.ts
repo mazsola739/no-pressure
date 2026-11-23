@@ -2,7 +2,7 @@ import { KITTEN_SECONDS, RAT_LEAVE_SECONDS, RAT_WALK_SECONDS, type Actors } from
 import { LAMP_COUNT, type Console, type GlowColor } from './Console';
 import type { Art } from './assets';
 import { drawRat, drawSpider, type RatArt } from './draw/creatures';
-import { DRIPS, drawGauge, drawHatchRim, drawSunrise, hatchRimSurface, paintBezel, paintBulkhead } from './draw/scenery';
+import { DRIPS, drawGauge, drawHatchRim, drawSunrise, drawValveWheel, hatchRimSurface, paintBezel, paintBulkhead } from './draw/scenery';
 import {
   coverFrame, frameX, frameY, identityFrame, paintingSize, placeRound, porthole, wallFeatures, type Frame, type WallFeatures,
 } from './layout';
@@ -110,7 +110,7 @@ export class Stage {
 
     const visible = w > 1 && h > 1;
     this.bulkhead = visible
-      ? paintBulkhead(w, h, this.wallFrame, this.wall, { wall: wallArt, wheel: this.art['valve-wheel'] }, this.screenWall)
+      ? paintBulkhead(w, h, this.wallFrame, this.wall, wallArt)
       : null;
     this.bezel = visible ? paintBezel(r, LAMP_COUNT, BOLTS, this.art['porthole-ring']) : null;
   }
@@ -207,23 +207,34 @@ export class Stage {
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    // The gauge, under its own small work lamp so it stays readable (some steps depend on it).
-    // Beside the button on wide screens; above it on tall (portrait) ones (see layout.ts).
-    const pressure = actors.flood !== null ? 1 : console.gauge ?? 0.35 + 0.3 * (1 - console.lampFraction);
-    const { x: gaugeX, y: gaugeY, radius: gaugeR } = placeRound(
-      { x: frameX(this.wallFrame, this.wall.gaugeX), y: frameY(this.wallFrame, this.wall.gaugeY), radius: this.wall.gaugeR * this.wallFrame.k },
+    // The gauge and the valve wheel, each under its own small work lamp so they stay readable
+    // (steps read the gauge and count the wheel's spokes). On the painting's spot if possible;
+    // see layout.ts for where they go on other screen shapes.
+    const lampLight = 0.35 + 0.65 * Math.max(glow, actors.hatch === null ? 0 : 1);
+    const workLamp = (x: number, y: number, radius: number) => {
+      const lamp = ctx.createRadialGradient(x, y, 0, x, y, radius);
+      lamp.addColorStop(0, `rgba(255,225,170,${0.18 * lampLight})`);
+      lamp.addColorStop(1, 'rgba(255,225,170,0)');
+      ctx.fillStyle = lamp;
+      ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    };
+    const f = this.wallFrame;
+    const gauge = placeRound(
+      { x: frameX(f, this.wall.gaugeX), y: frameY(f, this.wall.gaugeY), radius: this.wall.gaugeR * f.k },
       { x: this.screenWall.gaugeX, y: this.screenWall.gaugeY, radius: this.screenWall.gaugeR },
       w, h,
     );
-    const lampR = gaugeR * 2.5;
-    const lampLight = 0.35 + 0.65 * Math.max(glow, actors.hatch === null ? 0 : 1);
-    const lamp = ctx.createRadialGradient(gaugeX, gaugeY, 0, gaugeX, gaugeY, lampR);
-    lamp.addColorStop(0, `rgba(255,225,170,${0.18 * lampLight})`);
-    lamp.addColorStop(1, 'rgba(255,225,170,0)');
-    ctx.fillStyle = lamp;
-    ctx.fillRect(gaugeX - lampR, gaugeY - lampR, lampR * 2, lampR * 2);
+    const wheel = placeRound(
+      { x: frameX(f, this.wall.vx), y: frameY(f, this.wall.wheelY), radius: this.wall.wheelR * f.k },
+      { x: this.screenWall.vx, y: this.screenWall.wheelY, radius: this.screenWall.wheelR },
+      w, h,
+    );
+    workLamp(gauge.x, gauge.y, gauge.radius * 2.5);
+    workLamp(wheel.x, wheel.y, wheel.radius * 2.2);
+    const pressure = actors.flood !== null ? 1 : console.gauge ?? 0.35 + 0.3 * (1 - console.lampFraction);
     ctx.globalAlpha = lampLight;
-    drawGauge(ctx, gaugeX, gaugeY, gaugeR, pressure, seconds, this.art['gauge-face']);
+    drawGauge(ctx, gauge.x, gauge.y, gauge.radius, pressure, seconds, this.art['gauge-face']);
+    drawValveWheel(ctx, wheel.x, wheel.y, wheel.radius, this.art['valve-wheel']);
     ctx.globalAlpha = 1;
 
     if (actors.hatch !== null) {

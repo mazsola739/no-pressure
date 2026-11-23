@@ -92,20 +92,21 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
   - a grain tile.
 - **Order:**
   1. wall
-  2. darkness and flickering light
+  2. darkness
   3. drips
-  4. gauge
-  5. hatch light
-  6. walking rat
-  7. porthole, lamps and cap with the screen
-  8. rat on the button
-  9. spider
-  10. flood
-  11. outside scene while climbing
-  12. kitten
-  13. underwater tint
-  14. vignette
-  15. grain
+  4. the button's flickering coloured light
+  5. gauge and valve wheel, each under its own work lamp
+  6. hatch light
+  7. walking rat
+  8. porthole, lamps and cap with the screen
+  9. rat on the button
+  10. spider
+  11. flood
+  12. outside scene while climbing
+  13. kitten
+  14. underwater tint
+  15. vignette
+  16. grain
 
 ### `game/layout.ts` · where things are
 - `porthole(w, h)`: the porthole's centre and radius `r`, which everything is sized from.
@@ -128,7 +129,8 @@ listed pictures. If the manifest is missing or broken, or a picture fails, the g
 to the code drawing for that piece. `Stage` passes each picture to the function that would
 otherwise draw it:
 - `paintBezel(…, ring)`
-- `paintBulkhead(…, { wall, wheel })`
+- `paintBulkhead(…, wall)`
+- `drawValveWheel(…, art)`
 - `drawGauge(…, face)`
 - `drawSpider(…, art)`
 - `drawRat(…, ratArt)`
@@ -137,9 +139,11 @@ otherwise draw it:
 Anchors and canvases are in [ART-BRIEF.md](ART-BRIEF.md).
 
 ### `game/draw/scenery.ts` · backdrops
-- `paintBulkhead`: the riveted wall, rust, grime, pipes, valve wheel and floor grating (static).
+- `paintBulkhead`: the riveted wall, rust, grime, pipes and floor grating (static).
 - `paintBezel`: the bronze porthole ring with patina, bolts and lamp sockets (static).
 - `drawGauge`: the gauge with a trembling needle.
+- `drawValveWheel`: the red valve wheel with its 5 spokes. It is drawn every frame, after the
+  room's darkness, under its own lamp, because a step asks the player to count its spokes.
 - `drawSunrise`, `drawHatchRim`: the outside scene.
 - `DRIPS`: where water drips.
 - `seeded()`: repeatable random numbers.

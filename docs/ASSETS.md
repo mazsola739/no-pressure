@@ -14,7 +14,8 @@ Run them from the `web/` folder, for example `python scripts/generate-sprites.py
 
 | What | Where |
 |---|---|
-| Riveted steel wall, rust, grime, pipes, valve wheel (5 spokes), floor grating | `src/game/draw/scenery.ts` · `paintBulkhead` |
+| Riveted steel wall, rust, grime, pipes, floor grating | `src/game/draw/scenery.ts` · `paintBulkhead` |
+| Red valve wheel (5 spokes), lit by its own lamp | `scenery.ts` · `drawValveWheel` |
 | Bronze porthole ring with patina, bolts and lamp sockets | `scenery.ts` · `paintBezel` |
 | Pressure gauge and its needle | `scenery.ts` · `drawGauge` |
 | Dripping water | `src/game/Stage.ts` · `drawDrips` (positions in `scenery.ts` · `DRIPS`) |
