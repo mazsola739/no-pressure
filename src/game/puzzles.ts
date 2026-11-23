@@ -533,6 +533,7 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
       },
       getState: (timeout, presses) => {
         if (likesSurprises && presses > 7) {
+          audio.play('sound__scare');
           animations.jumpscare();
           host.setBlurAmount(0.05, 0.5);
           host.jumpscareDone = true;

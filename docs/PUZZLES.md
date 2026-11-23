@@ -68,7 +68,7 @@ flowchart LR
 | 31 | Bubbles | Press once per bubble (3–7). |
 | 32 | Timing | The last timing order. |
 | 33 | Surprises | "Press if you like surprises": always passes. Pressing arms the kitten. |
-| 34 | Presses left | Press exactly 10 times. If you said yes in step 33, the 8th press brings the kitten and passes the step. |
+| 34 | Presses left | Press exactly 10 times. If you said yes in step 33, the 8th press brings the kitten (with the scare sound) and passes the step. |
 | 35 | *Remember* | A number from 2 to 6 is shown. **Remember it.** |
 | 36 | Fish recall | Press once per fish you counted in step 15. |
 | 37 | Number recall | Press as many times as the number from step 35. |
