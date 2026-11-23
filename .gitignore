@@ -1,0 +1,18 @@
+# Dependencies and build output
+node_modules
+dist
+*.tsbuildinfo
+
+# Generated, not part of the game (regenerate with the scripts)
+wallpapers/
+public/stems/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
