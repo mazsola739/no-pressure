@@ -16,9 +16,23 @@ Colours in the templates:
 - **pink:** leave empty or transparent, because the code draws there.
 - **yellow:** anchor points: where the code attaches the picture.
 
-**Delivery.** Put finished files in `art/drawn/` under the names below. Integration means
-loading them and drawing them instead of the code shapes; that's a code change done
-after the art arrives.
+**Delivery.**
+1. Put finished files in `art/drawn/` under the names below, as `.png`, `.webp` or `.jpg`. Use
+   PNG or WebP for anything transparent.
+2. Run `python scripts/import-art.py`. It checks each picture's proportions, converts it into
+   `public/art/` and lists it in `public/art/manifest.json`. Screen icons and the title logo
+   go into the sprite sheet.
+   - It checks every file before it changes anything, so a wrong file stops the import with a
+     message and leaves the game as it was.
+   - It handles 16-bit PNGs, colour profiles (converted to sRGB) and phone photos' rotation.
+   - It warns if a picture that should be transparent has no transparency.
+   - Taking a file out and running it again puts the code-drawn version back, icons included.
+3. Reload the game. Every picture that's there replaces its code-drawn version; everything else
+   stays code-drawn, so you can deliver one piece at a time.
+
+**Checked:** the code-drawn art was exported onto these exact canvases and imported back. The
+result matched the code-drawn game to within 0.2/255 on average, so pictures drawn on the
+templates land exactly where the code draws today.
 
 ## Common rules
 
@@ -56,6 +70,7 @@ after the art arrives.
 | 4 | Spider | `spider.png` | 2000 × 1360, transparent | `spider_2000x1360` |
 | 5 | Clockwork rat, walking | `rat-walk-0.png` … `rat-walk-3.png` | 1200 × 600 each, transparent | `rat-walk-frame_1200x600` |
 | 6 | Clockwork rat, standing | `rat-stand.png` | 640 × 1120, transparent | `rat-stand_640x1120` |
+| 6b | Clockwork rat, ending pose (optional) | `rat-ending.png` | 1000 × 820, transparent | (see section 5–6) |
 | 7 | Sunrise, landscape | `sunrise-landscape.jpg` | 3840 × 2160, opaque | `sunrise-landscape_1920x1080` |
 | 8 | Sunrise, portrait | `sunrise-portrait.jpg` | 2160 × 3840, opaque | `sunrise-portrait_1080x1920` |
 | 9 | Valve wheel | `valve-wheel.png` | 512 × 512, transparent | `valve-wheel_512` |
@@ -98,8 +113,15 @@ The bulkhead behind everything: riveted steel plates, rust, damp, pipes, the flo
     screen, or the sides on 16:10. Keep important things away from the edges; on an ultrawide
     screen the top pipe may be cut off.
   - **Alignment:** when the painted wall is used, the game places the valve wheel, the gauge,
-    the drips, the floor line and the walking rat in the painting's own coordinates. They stay
-    on your painted pipe and floor on every screen shape.
+    the drips, the floor line and the walking rat in the painting's own coordinates, so they
+    stay on your painted pipe and floor. Players must always be able to see them, so there are
+    three exceptions on screen shapes far from the painting's:
+    - on 4:3 screens and very tall phones the wheel and the gauge would be cropped, so the game
+      pulls them just inside the screen edge;
+    - on near-square screens that would push them under the porthole, so they go to the spots
+      the code-drawn wall uses for that screen instead;
+    - the walking rat never goes lower than 94% of the screen height, even if your floor is
+      cropped off below that.
 - **Draw:**
   - **steel plates** in staggered rows (every other row shifted by half a plate), with dark seams
     and rows of rivets along their top and left edges;
@@ -157,9 +179,11 @@ beaded metal tail. **Always draw it facing right.** The game mirrors it where it
     silhouette on the hatch rim in the ending.
     - **On the rim** (the template's pose) it is reared up by about 51°.
     - **In the ending** it sits less upright, about 24°. The game turns the same picture back by
-      27° around the hind feet and darkens it.
-    - **Optional:** draw a separate `rat-ending.png` in that lower pose, on a canvas of about
-      920 × 760 with the hind feet as the anchor.
+      27° around the hind feet and darkens it to a flat silhouette (a drawn rat's eye doesn't
+      glow there).
+    - **Optional:** draw a separate `rat-ending.png` in that lower pose: 1000 × 820, transparent,
+      400 px = s, facing right. The anchor is (600, 480) and the hind feet stand at (480, 480).
+      The game uses it in place of the turned stand picture.
 - **Brightness:** final, as for the spider.
 
 ## 7–8. Sunrise

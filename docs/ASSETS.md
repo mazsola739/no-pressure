@@ -33,6 +33,7 @@ Run them from the `web/` folder, for example `python scripts/generate-sprites.py
 | `art/kitten-drawn.png` | `scripts/generate-kitten.py` | The first, code-drawn kitten (not used in the game) |
 | `wallpapers/*.png` | `scripts/generate-wallpaper.py` | Desktop (3840 × 2160) and phone (1170 × 2532) wallpapers; not part of the game, not committed |
 | `art/templates/*.png` | `scripts/generate-art-templates.py` | Drawing templates for replacing the code-drawn art (see [ART-BRIEF.md](ART-BRIEF.md)) |
+| `public/art/*.webp`, `public/art/manifest.json` | `scripts/import-art.py` from `art/drawn/` | Drawn art the game uses instead of the code-drawn pictures; absent until something is drawn |
 
 **Sprite sheet layout** (index = `Sprite` in `src/game/ButtonScreen.ts`):
 

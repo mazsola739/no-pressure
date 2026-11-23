@@ -20,6 +20,8 @@ flowchart TD
   puzzles --> Actors
   Stage --> scenery[draw/scenery.ts<br/>wall · porthole · gauge · sea]
   Stage --> creatures[draw/creatures.ts<br/>rat · spider]
+  Stage --> layout[layout.ts<br/>positions · painting frames]
+  assets -.->|drawn art, if any| Stage
 ```
 
 ## Module cards
@@ -89,6 +91,35 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
   13. underwater tint
   14. vignette
   15. grain
+
+### `game/layout.ts` · where things are
+- `porthole(w, h)`: the porthole's centre and radius `r`, which everything is sized from.
+- `wallFeatures(w, h)`: the pipes, valve wheel, gauge, floor, drip line and the rat's ground line.
+  On near-square and 3:4 portrait screens there's no room above the porthole, so the gauge moves
+  out into the corner (and up over the pipes if needed) until it clears the ring.
+- `Frame`: a reference area mapped onto the screen.
+  - Code-drawn wall: the identity.
+  - Painted wall or sunrise: the painting scaled to cover the screen. The features follow the
+    painting.
+- `keepOnScreen`: pulls the wheel and gauge inside the screen if a crop would cut them.
+- `placeRound`: uses the painted position for the wheel or gauge unless it would land under the
+  porthole (near-square screens); then it falls back to the code-drawn wall's spot for that
+  screen.
+- `Stage.ratGround()`: the painted floor line, but never lower than 94% of the screen height.
+
+### Drawn art (`assets.ts` → `Stage`)
+`loadArt()` reads `public/art/manifest.json` (written by `scripts/import-art.py`) and loads the
+listed pictures. If the manifest is missing or broken, or a picture fails, the game falls back
+to the code drawing for that piece. `Stage` passes each picture to the function that would
+otherwise draw it:
+- `paintBezel(…, ring)`
+- `paintBulkhead(…, { wall, wheel })`
+- `drawGauge(…, face)`
+- `drawSpider(…, art)`
+- `drawRat(…, ratArt)`
+- `drawSunrise(…, painting)`
+
+Anchors and canvases are in [ART-BRIEF.md](ART-BRIEF.md).
 
 ### `game/draw/scenery.ts` · backdrops
 - `paintBulkhead`: the riveted wall, rust, grime, pipes, valve wheel and floor grating (static).
