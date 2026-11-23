@@ -184,7 +184,8 @@ export class Stage {
   private drawRoom(console: Console, actors: Actors, seconds: number): void {
     const { ctx } = this;
     const { w, h, cx, cy, r } = this.layout;
-    const glow = console.glow;
+    // A power cut (console.blackout) puts out every light: the room, the button, the work lamps.
+    const glow = console.blackout ? 0 : console.glow;
     const rgb = GLOW_RGB[console.glowColor];
 
     if (this.bulkhead !== null) {
@@ -210,7 +211,7 @@ export class Stage {
     // The gauge and the valve wheel, each under its own small work lamp so they stay readable
     // (steps read the gauge and count the wheel's spokes). On the painting's spot if possible;
     // see layout.ts for where they go on other screen shapes.
-    const lampLight = 0.35 + 0.65 * Math.max(glow, actors.hatch === null ? 0 : 1);
+    const lampLight = console.blackout ? 0.08 : 0.35 + 0.65 * Math.max(glow, actors.hatch === null ? 0 : 1);
     const workLamp = (x: number, y: number, radius: number) => {
       const lamp = ctx.createRadialGradient(x, y, 0, x, y, radius);
       lamp.addColorStop(0, `rgba(255,225,170,${0.18 * lampLight})`);
@@ -270,14 +271,17 @@ export class Stage {
   private drawButton(console: Console, actors: Actors, seconds: number): void {
     const { ctx } = this;
     const { cx, cy, r } = this.layout;
-    const theme = console.theme;
-    const glow = console.glow;
+    // A power cut darkens the button like an unlit one: no lamps, no glow, no screen.
+    const theme = console.blackout ? 'off' : console.theme;
+    const glow = console.blackout ? 0 : console.glow;
     const rgb = GLOW_RGB[console.glowColor];
     const press = 1 - actors.buttonHeight;
 
     // The tarnished bronze ring (painted once per size), dimmed with the room and tinted by its light.
     if (this.bezel !== null) {
+      ctx.globalAlpha = console.blackout ? 0.3 : 1;
       ctx.drawImage(this.bezel, cx - this.bezel.width / 2, cy - this.bezel.height / 2);
+      ctx.globalAlpha = 1;
     }
     if (glow > 0) {
       ctx.globalCompositeOperation = 'lighter';
@@ -289,7 +293,7 @@ export class Stage {
     }
 
     // Lamp ring: glass lamps in their sockets, going out one by one as time runs down.
-    const lit = Math.floor(console.lampFraction * LAMP_COUNT);
+    const lit = console.blackout ? 0 : Math.floor(console.lampFraction * LAMP_COUNT);
     for (let i = 0; i < LAMP_COUNT; i++) {
       const a = (i / LAMP_COUNT) * Math.PI * 2;
       const lx = cx - Math.sin(a) * r * 0.725;
@@ -381,7 +385,7 @@ export class Stage {
     // An old, unsteady display: it flickers, and now and then the picture slips sideways.
     const size = capR * 2 * 0.87;
     const glitch = Math.sin(seconds * 0.9) * Math.sin(seconds * 2.3) > 0.93 ? Math.sin(seconds * 80) * r * 0.025 : 0;
-    ctx.globalAlpha = 0.82 + 0.18 * Math.abs(Math.sin(seconds * 37) * Math.sin(seconds * 11));
+    ctx.globalAlpha = console.blackout ? 0 : 0.82 + 0.18 * Math.abs(Math.sin(seconds * 37) * Math.sin(seconds * 11));
     ctx.drawImage(console.screen.canvas, cx - size / 2 + glitch, cy - size / 2, size, size);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';

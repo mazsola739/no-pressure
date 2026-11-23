@@ -46,7 +46,7 @@ export const resources = {
   sounds: {
     music__ending: { path: 'music__ending.wav', count: 1, baseVolume: 0.6 },
     music__ingame: { path: 'music__ingame.mp3', count: 1, baseVolume: 0.9 },
-    // Loaded but not played at the moment.
+    // Loaded but not played at the moment (the spider sound too, below).
     sound__alarm: { path: 'sound__alarm.wav', count: 1, baseVolume: 1 },
     sound__creak: { path: 'sound__creak.wav', count: 1, baseVolume: 0.5 },
     sound__button_press: { path: 'sound__button_press.wav', count: 3, baseVolume: 1 },

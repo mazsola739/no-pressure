@@ -62,7 +62,7 @@ flowchart LR
 | 25 | Gauge | The other gauge order. |
 | 26 | Copy | "Copy your last move": the gauge step wanted a press, so **press**. |
 | 27 | Holding | The other holding order. |
-| 28 | Spider | Wait until half the lamps (12) are out, then press. A spider drops in to distract you. |
+| 28 | Power cut | Wait until half the lamps (12) are out, then press. From 7 s to 12 s the power fails and everything goes dark, but the countdown keeps ticking: press on the third tick in the dark, or wait for the light. |
 | 29 | Depth | Press when the depth reading falls under 10 m. |
 | 30 | Captain | **Must agree with step 11.** |
 | 31 | Bubbles | Press once per bubble (3–7). |
@@ -163,7 +163,7 @@ The pressure gauge on the wall (upper right; above the button on a phone) has a 
 | 21 | A RAT IS ON THE BUTTON. SHOO IT | pressing, within 7.5 s |
 | 24 | PRESS NOW! + cat | not pressing (cat rule) |
 | 26 | COPY YOUR LAST MOVE | press if the previous step wanted a press, otherwise don't |
-| 28 | WAIT FOR HALF THE LAMPS, THEN PRESS | pressing once 12 or fewer of the 24 lamps are lit (from 9.17 s of the 20 s). An earlier press fails. The spider drops in at 7 s and leaves at 12 s. |
+| 28 | WAIT FOR HALF THE LAMPS, THEN PRESS | pressing once 12 or fewer of the 24 lamps are lit (from 9.17 s of the 20 s). An earlier press fails. From 7 s to 12 s the room, the lamps and the screen go dark (with a flicker each way); the countdown still ticks, and the 12th lamp goes out on the third tick in the dark. |
 | 29 | PRESS WHEN THE DEPTH IS UNDER 10 M | pressing while the shown depth is below 10. A new reading every half second; the number falls with the odd jump back up. It is always under 10 by 8 s (of 12) and stays there. |
 | 31 | PRESS ONCE PER BUBBLE | exactly as many presses as circles (3–7) |
 | 34 | 10 PRESSES LEFT | exactly 10 presses in 12 s, or 8 if step 33 armed the kitten (first time this session only) |

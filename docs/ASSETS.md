@@ -22,7 +22,7 @@ Run them from the `web/` folder, for example `python scripts/generate-sprites.py
 | Dripping water | `src/game/Stage.ts` · `drawDrips` (positions in `scenery.ts` · `DRIPS`) |
 | Lamps, the button cap, scan lines, flickering light, vignette, film grain | `Stage.ts` |
 | Clockwork rat | `src/game/draw/creatures.ts` · `drawRat` |
-| Spider | `creatures.ts` · `drawSpider` |
+| Spider (not in any step at the moment) | `creatures.ts` · `drawSpider` |
 | Flood, hatch light, sunrise sea, hatch rim | `Stage.ts`, `scenery.ts` · `drawSunrise` / `drawHatchRim` |
 
 ## Image files
@@ -69,7 +69,7 @@ the font file.
 | `sound__correct.wav` | freesound.org, CC0: Beep Boing (IndigoRay) or Menu Beep (Eponn) | A step passed |
 | `sound__wrong.wav` | `generate-sfx.py --final` | Low two-part error buzz |
 | `sound__scare.wav` | freesound.org, CC0: Metal Gear Solid Alarm (jozef_sound) | The kitten scare: plays as the kitten pops up |
-| `sound__spider.wav` | freesound.org, CC0: Angry spider monster (Darsycho) | The spider dropping in |
+| `sound__spider.wav` | freesound.org, CC0: Angry spider monster (Darsycho) | The spider dropping in; loaded but not played at the moment |
 | `sound__creak.wav` | freesound.org, CC0: Large Metal Lift Door Opening (lolamadeus) | The hatch creaking open |
 | `sound__flood.mp3` | freesound.org, CC0: Water_Flood_enhanced (KevinT1001) | Water bursting in |
 | `sound__surface.wav` | freesound.org, CC0: Fish Splashing Release 2 (paulprit) | Breaking the surface |

@@ -39,6 +39,8 @@ export class Console implements PuzzleHost {
   /** Never reset by a new run: the kitten comes once per session (until the page is reloaded). */
   jumpscareDone = false;
   gauge: number | null = null;
+  /** Set by a step for a power cut; cleared when a step starts or is decided. Read by the stage. */
+  blackout = false;
 
   // Read by the stage.
   theme: LightTheme = 'off';
@@ -73,9 +75,9 @@ export class Console implements PuzzleHost {
     return this.world.actors;
   }
 
-  /** The player's view, for puzzles: the spider scare shakes it. */
-  get player(): { spiderScare(): void } {
-    return { spiderScare: () => this.world.actors.shake(0.6) };
+  /** The player's view, for puzzles: a jolt shakes it. */
+  get player(): { jolt(): void } {
+    return { jolt: () => this.world.actors.shake(0.6) };
   }
 
   /** Keep the cap's glow steady instead of pulsing with presses. */
@@ -227,8 +229,8 @@ export class Console implements PuzzleHost {
       audio.play('sound__switch');
     }, 80);
     actors.buttonRelease();
-    // A step can end while its spider is still hanging there (an early press); send it away.
-    actors.hideSpider();
+    // A step can end during its power cut (a press in the dark): the light comes back for the verdict.
+    this.blackout = false;
 
     const delay = puzzle.getDelay?.() ?? 1000 + Math.random() * 1500;
     this.lastPuzzle = puzzle;
@@ -261,6 +263,7 @@ export class Console implements PuzzleHost {
     this.puzzle = puzzle;
     this.duration = 0;
     this.gauge = null;
+    this.blackout = false;
     puzzle.setup();
     this.secondsLeft = this.duration;
     this.firstUpdate = true;
