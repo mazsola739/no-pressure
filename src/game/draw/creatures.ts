@@ -1,4 +1,74 @@
-/** The clockwork rat (side view) and the spider (front view), drawn with canvas paths. */
+/**
+ * The clockwork rat (side view) and the spider (front view), drawn with canvas paths, or with
+ * drawn art when it has been imported (see docs/ART-BRIEF.md for the canvases and anchors).
+ */
+
+/** Drawn rat art (any of it may be missing). All face right; 400 px = s. */
+export interface RatArt {
+  /** Walk cycle frames, 1200 × 600, anchor (680, 460). */
+  walk: HTMLImageElement[];
+  /** Reared up at the porthole pose (rear 0.85), 640 × 1120, anchor (460, 620). */
+  stand?: HTMLImageElement;
+  /** Sitting up at the ending pose (rear 0.4), 1000 × 820, anchor (600, 480). */
+  ending?: HTMLImageElement;
+}
+
+/** How far up the drawn stand pose is reared (it matches the code's porthole scene). */
+const STAND_REAR = 0.85;
+/** The ending pose's rear (the code's sunrise scene). */
+const ENDING_REAR = 0.4;
+
+/** Dark, flat copies of drawn rat art, for the backlit sunrise. */
+const silhouettes = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+
+function silhouetteOf(image: HTMLImageElement): HTMLCanvasElement {
+  let canvas = silhouettes.get(image);
+  if (canvas === undefined) {
+    canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(image, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = '#140d08';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    silhouettes.set(image, canvas);
+  }
+  return canvas;
+}
+
+/**
+ * Draws the rat from drawn art if there is a fitting picture; returns false to fall back to code.
+ * The context is already at the anchor, mirrored for `flip`, but not yet reared.
+ */
+function drawRatArt(ctx: CanvasRenderingContext2D, s: number, pose: RatPose, art: RatArt): boolean {
+  const rearAbout = (angle: number) => {
+    ctx.translate(-0.3 * s, 0);
+    ctx.rotate(angle);
+    ctx.translate(0.3 * s, 0);
+  };
+  const paint = (image: HTMLImageElement) => (pose.silhouette ? silhouetteOf(image) : image);
+
+  if (pose.rear > 0.3 && pose.silhouette && art.ending !== undefined) {
+    rearAbout(-(pose.rear - ENDING_REAR) * 1.05);
+    ctx.drawImage(paint(art.ending), -1.5 * s, -1.2 * s, 2.5 * s, 2.05 * s);
+    return true;
+  }
+  if (pose.rear > 0.3 && art.stand !== undefined) {
+    // The picture is already reared to STAND_REAR; turn it for any other pose.
+    rearAbout(-(pose.rear - STAND_REAR) * 1.05);
+    ctx.drawImage(paint(art.stand), -1.15 * s, -1.55 * s, 1.6 * s, 2.8 * s);
+    return true;
+  }
+  if (art.walk.length > 0) {
+    rearAbout(-pose.rear * 1.05);
+    const cycle = ((pose.phase % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const frame = art.walk[Math.floor((cycle / (Math.PI * 2)) * art.walk.length) % art.walk.length];
+    ctx.drawImage(paint(frame), -1.7 * s, -1.15 * s, 3 * s, 1.5 * s);
+    return true;
+  }
+  return false;
+}
 
 export interface RatPose {
   /** Walk cycle phase in radians; legs swing with it. */
@@ -15,9 +85,21 @@ export interface RatPose {
 /**
  * A wind-up rat. (x, y) is the ground point under the middle of its body; its hind feet, the
  * pivot it rears up around, are 0.3 s behind that. `s` ≈ the length of its barrel body.
- * Brass barrel body, iron legs, copper ear, glowing eye, turning key and a beaded tail.
+ * Brass barrel body, iron legs, copper ear, glowing eye, turning key and a beaded tail; or the
+ * drawn `art` when there is a picture for this pose.
  */
-export function drawRat(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, pose: RatPose): void {
+export function drawRat(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, pose: RatPose, art?: RatArt): void {
+  if (art !== undefined) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pose.flip ? -1 : 1, 1);
+    const drawn = drawRatArt(ctx, s, pose, art);
+    ctx.restore();
+    if (drawn) {
+      return;
+    }
+  }
+
   const dark = '#140d08';
   const brass = pose.silhouette ? dark : '#b07a30';
   const brassDark = pose.silhouette ? dark : '#6e4a1c';
@@ -147,10 +229,28 @@ export function drawRat(ctx: CanvasRenderingContext2D, x: number, y: number, s: 
  * The spider hanging from its thread, seen from the front, body centre at (x, y), `s` ≈ leg span / 2.
  * `rim` tints the edges with the room light.
  */
-export function drawSpider(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, seconds: number, rim: string): void {
+export function drawSpider(
+  ctx: CanvasRenderingContext2D, x: number, y: number, s: number, seconds: number, rim: string, art?: HTMLImageElement,
+): void {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(Math.sin(seconds * 0.7) * 0.06);
+
+  if (art !== undefined) {
+    // Drawn spider: 2000 × 1360, body centre (1000, 680), 800 px = s. The thread stays code.
+    ctx.strokeStyle = 'rgba(220,220,220,0.5)';
+    ctx.lineWidth = Math.max(1, s * 0.006);
+    ctx.beginPath();
+    ctx.moveTo(0, -0.5 * s);
+    ctx.lineTo(0, -40 * s);
+    ctx.stroke();
+    // The button's light catches its edges, as with the code-drawn spider.
+    ctx.shadowColor = rim;
+    ctx.shadowBlur = 0.04 * s;
+    ctx.drawImage(art, -1.25 * s, -0.85 * s, 2.5 * s, 1.7 * s);
+    ctx.restore();
+    return;
+  }
 
   // Thread up out of view.
   ctx.strokeStyle = 'rgba(220,220,220,0.5)';

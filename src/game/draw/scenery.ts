@@ -1,7 +1,9 @@
 /**
  * The backdrops: the riveted steel bulkhead behind the button (painted once per screen size)
- * and the sunrise sea the player climbs out into.
+ * and the sunrise sea the player climbs out into. Each can be replaced by drawn art; see
+ * docs/ART-BRIEF.md and layout.ts.
  */
+import { frameX, frameY, placeRound, type Frame, type WallFeatures } from '../layout';
 
 /** Deterministic pseudo-random numbers, so the painted scenery looks the same every time. */
 export function seeded(seed: number): () => number {
@@ -55,12 +57,83 @@ function flange(ctx: CanvasRenderingContext2D, x: number, y: number, thickness: 
   }
 }
 
-/** Paints the static wall: steel plates, rivets, rust streaks, pipes, a valve wheel and the floor grating. */
-export function paintBulkhead(w: number, h: number, unit: number): HTMLCanvasElement {
+/** Drawn art for the wall (any of it may be missing). */
+export interface WallArt {
+  /** The wall painting for this screen shape (plates, pipes, floor). */
+  wall?: HTMLImageElement;
+  /** The valve wheel, 512 px with the rim's centre line at radius 200 px. */
+  wheel?: HTMLImageElement;
+}
+
+/**
+ * Paints the static wall into a canvas the size of the screen: the painted wall if there is one
+ * (scaled to cover the screen through `frame`), otherwise the code-drawn plates, pipes and floor;
+ * then the soot at the top and bottom, and the valve wheel where `features` (mapped through
+ * `frame`) put it.
+ */
+export function paintBulkhead(
+  w: number, h: number, frame: Frame, features: WallFeatures, art: WallArt, screen: WallFeatures = features,
+): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
+
+  if (art.wall !== undefined) {
+    ctx.drawImage(art.wall, frame.ox, frame.oy, frame.w * frame.k, frame.h * frame.k);
+  } else {
+    paintWall(ctx, w, h, features);
+  }
+
+  // Soot darkening the top and bottom of the screen.
+  const soot = ctx.createLinearGradient(0, 0, 0, h);
+  soot.addColorStop(0, 'rgba(0,0,0,0.55)');
+  soot.addColorStop(0.25, 'rgba(0,0,0,0)');
+  soot.addColorStop(0.75, 'rgba(0,0,0,0)');
+  soot.addColorStop(1, 'rgba(0,0,0,0.6)');
+  ctx.fillStyle = soot;
+  ctx.fillRect(0, 0, w, h);
+
+  // On the painting's pipe if possible; see placeRound for the screens where that can't work.
+  const wheel = placeRound(
+    { x: frameX(frame, features.vx), y: frameY(frame, features.wheelY), radius: features.wheelR * frame.k },
+    { x: screen.vx, y: screen.wheelY, radius: screen.wheelR },
+    w, h,
+  );
+  const { x: wheelX, y: wheelY, radius: wheelR } = wheel;
+  if (art.wheel !== undefined) {
+    const size = (wheelR * 512) / 200;
+    ctx.drawImage(art.wheel, wheelX - size / 2, wheelY - size / 2, size, size);
+  } else {
+    drawValveWheel(ctx, wheelX, wheelY, wheelR, wheelR / 0.2);
+  }
+
+  return canvas;
+}
+
+/** The red valve wheel with its 5 spokes (a puzzle counts them). */
+function drawValveWheel(ctx: CanvasRenderingContext2D, x: number, y: number, wheelR: number, unit: number): void {
+  ctx.strokeStyle = '#6e1c16';
+  ctx.lineWidth = unit * 0.035;
+  ctx.beginPath();
+  ctx.arc(x, y, wheelR, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * wheelR, y + Math.sin(a) * wheelR);
+    ctx.stroke();
+  }
+  rivet(ctx, x, y, unit * 0.04);
+}
+
+/**
+ * The code-drawn wall at `w` × `h`: steel plates, rivets, rust streaks, grime, the pipes and the
+ * floor grating. Also what a "painting" exported for tests looks like.
+ */
+export function paintWall(ctx: CanvasRenderingContext2D, w: number, h: number, features: WallFeatures): void {
+  const unit = features.r;
   const random = seeded(7);
 
   const base = ctx.createLinearGradient(0, 0, 0, h);
@@ -124,46 +197,21 @@ export function paintBulkhead(w: number, h: number, unit: number): HTMLCanvasEle
     ctx.fillStyle = wet;
     ctx.fillRect(sx, sy, Math.max(1, unit * 0.006), h * 0.7);
   }
-  const soot = ctx.createLinearGradient(0, 0, 0, h);
-  soot.addColorStop(0, 'rgba(0,0,0,0.55)');
-  soot.addColorStop(0.25, 'rgba(0,0,0,0)');
-  soot.addColorStop(0.75, 'rgba(0,0,0,0)');
-  soot.addColorStop(1, 'rgba(0,0,0,0.6)');
-  ctx.fillStyle = soot;
-  ctx.fillRect(0, 0, w, h);
 
-  // Two pipes along the top with flanges, and a vertical pipe with a red valve wheel on the left.
-  const thick = unit * 0.13;
-  pipe(ctx, 0, h * 0.09, w, h * 0.09, thick);
-  pipe(ctx, 0, h * 0.09 + thick * 1.35, w, h * 0.09 + thick * 1.35, thick * 0.6);
+  // Two pipes along the top with flanges, and the vertical pipe (the valve wheel is added later).
+  const { thick, topPipe, lowPipe, vx } = features;
+  pipe(ctx, 0, topPipe, w, topPipe, thick);
+  pipe(ctx, 0, lowPipe, w, lowPipe, thick * 0.6);
   for (let x = unit * 0.5; x < w; x += unit * 1.4) {
-    flange(ctx, x, h * 0.09, thick, true);
+    flange(ctx, x, topPipe, thick, true);
   }
-  const vx = Math.max(unit * 0.35, w * 0.08);
-  pipe(ctx, vx, h * 0.09, vx, h * 0.88, thick * 0.8);
+  pipe(ctx, vx, topPipe, vx, features.floorY, thick * 0.8);
   for (const y of [h * 0.3, h * 0.72]) {
     flange(ctx, vx, y, thick * 0.8, false);
   }
-  // Beside the button on wide screens; below it where the button would cover it (portrait).
-  const wheelR = unit * 0.2;
-  const besideButton = vx + wheelR * 1.3 < w / 2 - unit * 1.05;
-  const wheelY = besideButton ? h * 0.52 : Math.min(h * 0.8, h * 0.47 + unit * 1.2);
-  ctx.strokeStyle = '#6e1c16';
-  ctx.lineWidth = unit * 0.035;
-  ctx.beginPath();
-  ctx.arc(vx, wheelY, wheelR, 0, Math.PI * 2);
-  ctx.stroke();
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.moveTo(vx, wheelY);
-    ctx.lineTo(vx + Math.cos(a) * wheelR, wheelY + Math.sin(a) * wheelR);
-    ctx.stroke();
-  }
-  rivet(ctx, vx, wheelY, unit * 0.04);
 
   // Floor grating.
-  const floorY = h * 0.88;
+  const floorY = features.floorY;
   ctx.fillStyle = '#07090a';
   ctx.fillRect(0, floorY, w, h - floorY);
   ctx.fillStyle = 'rgba(255,255,255,0.07)';
@@ -176,11 +224,9 @@ export function paintBulkhead(w: number, h: number, unit: number): HTMLCanvasEle
     ctx.lineTo(x + (h - floorY), h);
     ctx.stroke();
   }
-
-  return canvas;
 }
 
-/** Where water drips from the lower pipe: x positions (0–1 of the width) and drip periods in seconds. */
+/** Where water drips from the lower pipe: x positions (0–1 of the wall's width) and drip periods in seconds. */
 export const DRIPS = (() => {
   const random = seeded(19);
   return Array.from({ length: 5 }, () => ({ x: 0.05 + random() * 0.9, period: 2.2 + random() * 3.5, phase: random() }));
@@ -190,8 +236,12 @@ export const DRIPS = (() => {
  * The porthole's static parts, painted once per size into a square canvas centred on the button:
  * an old, darkened bronze ring with a raised rim, green patina, rusty bolts and the
  * empty lamp sockets. `r` is the outer radius.
+ *
+ * With a drawn `ring` (2048 px, outer edge at the image edge) the ring is that picture instead.
+ * The contact shadow is always code; `shadow: false` leaves it out (used to export the code ring
+ * as test art).
  */
-export function paintBezel(r: number, lampCount: number, boltCount: number): HTMLCanvasElement {
+export function paintBezel(r: number, lampCount: number, boltCount: number, ring?: HTMLImageElement, shadow = true): HTMLCanvasElement {
   const size = Math.ceil(r * 2.6);
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -201,11 +251,18 @@ export function paintBezel(r: number, lampCount: number, boltCount: number): HTM
   const random = seeded(23);
 
   // Contact shadow on the wall.
-  const shadow = ctx.createRadialGradient(c + r * 0.04, c + r * 0.08, r * 0.85, c + r * 0.04, c + r * 0.08, r * 1.28);
-  shadow.addColorStop(0, 'rgba(0,0,0,0.85)');
-  shadow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = shadow;
-  ctx.fillRect(0, 0, size, size);
+  if (shadow) {
+    const contact = ctx.createRadialGradient(c + r * 0.04, c + r * 0.08, r * 0.85, c + r * 0.04, c + r * 0.08, r * 1.28);
+    contact.addColorStop(0, 'rgba(0,0,0,0.85)');
+    contact.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = contact;
+    ctx.fillRect(0, 0, size, size);
+  }
+
+  if (ring !== undefined) {
+    ctx.drawImage(ring, c - r, c - r, r * 2, r * 2);
+    return canvas;
+  }
 
   // Body: dark, tarnished bronze.
   const body = ctx.createRadialGradient(c - r * 0.3, c - r * 0.35, r * 0.1, c, c, r);
@@ -314,8 +371,28 @@ export function paintBezel(r: number, lampCount: number, boltCount: number): HTM
   return canvas;
 }
 
-/** A pressure gauge whose needle trembles (and climbs with `pressure`, 0–1). */
-export function drawGauge(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, pressure: number, seconds: number): void {
+/**
+ * A pressure gauge whose needle trembles (and climbs with `pressure`, 0–1). `r` is the rim's radius.
+ * With a drawn `face` (512 px, rim radius 230 px, centred on the pivot) only the needle is code.
+ * `needle: false` leaves the needle out (used to export the code face as test art).
+ */
+export function drawGauge(
+  ctx: CanvasRenderingContext2D, x: number, y: number, r: number, pressure: number, seconds: number,
+  face?: HTMLImageElement, needle = true,
+): void {
+  if (face !== undefined) {
+    const size = (r * 512) / 230;
+    ctx.drawImage(face, x - size / 2, y - size / 2, size, size);
+  } else {
+    drawGaugeFace(ctx, x, y, r);
+  }
+  if (needle) {
+    drawGaugeNeedle(ctx, x, y, r, pressure, seconds);
+  }
+}
+
+/** The code-drawn rim, face, ticks and red zone. */
+function drawGaugeFace(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   const rim = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.2, x, y, r);
   rim.addColorStop(0, '#d8a458');
   rim.addColorStop(1, '#5a3a10');
@@ -347,7 +424,10 @@ export function drawGauge(ctx: CanvasRenderingContext2D, x: number, y: number, r
   ctx.beginPath();
   ctx.arc(x, y, r * 0.69, Math.PI * 1.95, Math.PI * 2.25);
   ctx.stroke();
+}
 
+/** The needle, from 135° (empty) clockwise to 405° (full), trembling a little. */
+function drawGaugeNeedle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, pressure: number, seconds: number): void {
   const tremble = 0.02 * Math.sin(seconds * 23) + 0.015 * Math.sin(seconds * 7.3);
   const a = Math.PI * 0.75 + Math.min(1, Math.max(0, pressure + tremble)) * Math.PI * 1.5;
   ctx.strokeStyle = '#1a1612';
@@ -374,8 +454,40 @@ const CLOUDS = (() => {
   }));
 })();
 
-/** The open sea at sunrise: sky, sun, clouds, sea with a glittering sun path, and the open hatch's rim. */
-export function drawSunrise(ctx: CanvasRenderingContext2D, w: number, h: number, seconds: number): number {
+/**
+ * The open sea at sunrise, drawn into `frame` (the screen, or a painting's area scaled to cover
+ * it). With a drawn `painting` the picture is the sky, sea and rim, and only the sun's glitter
+ * on the water is code. `glitter: false` leaves the glitter out (used to export test art).
+ * Returns the horizon's screen y.
+ */
+export function drawSunrise(
+  ctx: CanvasRenderingContext2D, frame: Frame, seconds: number, painting?: HTMLImageElement, glitter = true,
+): number {
+  const { w, h } = frame;
+  ctx.save();
+  ctx.translate(frame.ox, frame.oy);
+  ctx.scale(frame.k, frame.k);
+  if (painting !== undefined) {
+    ctx.drawImage(painting, 0, 0, w, h);
+  } else {
+    drawCodeSunrise(ctx, w, h, seconds);
+  }
+  if (glitter) {
+    // Only on the water: a painted rim is already in the picture, so keep the glitter above it.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.ellipse(w / 2, h * 1.25, w * 0.75, h * 0.45, 0, 0, Math.PI * 2);
+    ctx.clip('evenodd');
+    drawGlitter(ctx, w, h, seconds);
+    ctx.restore();
+  }
+  ctx.restore();
+  return frameY(frame, h * 0.6);
+}
+
+/** The code-drawn sky, sun, clouds and sea at `w` × `h`. */
+function drawCodeSunrise(ctx: CanvasRenderingContext2D, w: number, h: number, seconds: number): void {
   const horizon = h * 0.6;
   const sky = ctx.createLinearGradient(0, 0, 0, horizon);
   sky.addColorStop(0, '#24356f');
@@ -435,8 +547,12 @@ export function drawSunrise(ctx: CanvasRenderingContext2D, w: number, h: number,
     }
     ctx.stroke();
   }
+}
 
-  // The sun's glittering path on the water.
+/** The low sun's glittering path on the water, below the horizon (0.6 h) under the sun (0.32 w). */
+function drawGlitter(ctx: CanvasRenderingContext2D, w: number, h: number, seconds: number): void {
+  const horizon = h * 0.6;
+  const sunX = w * 0.32;
   for (let i = 0; i < 160; i++) {
     const t = (i * 0.618) % 1;
     const depth = t ** 1.6;
@@ -447,12 +563,30 @@ export function drawSunrise(ctx: CanvasRenderingContext2D, w: number, h: number,
     ctx.fillStyle = `rgba(255,222,170,${0.75 * flicker * (1 - depth * 0.6)})`;
     ctx.fillRect(x, y, w * (0.008 + depth * 0.03) * flicker, Math.max(1, h * 0.003));
   }
-
-  return horizon;
 }
 
-/** The rim of the open hatch the player stands in, filling the bottom of the view. Returns its top. */
-export function drawHatchRim(ctx: CanvasRenderingContext2D, w: number, h: number): number {
+/**
+ * The rim of the open hatch the player stands in, filling the bottom of the view, drawn into
+ * `frame`. A drawn sunrise painting already contains the rim, so `painted` skips drawing it.
+ * Returns the rim's top as a screen y.
+ */
+export function drawHatchRim(ctx: CanvasRenderingContext2D, frame: Frame, painted = false): number {
+  if (!painted) {
+    ctx.save();
+    ctx.translate(frame.ox, frame.oy);
+    ctx.scale(frame.k, frame.k);
+    drawCodeHatchRim(ctx, frame.w, frame.h);
+    ctx.restore();
+  }
+  return frameY(frame, frame.h * 0.8);
+}
+
+/** Where the rim's top surface is at reference x (the ellipse the rim is drawn with). */
+export function hatchRimSurface(w: number, h: number, x: number): number {
+  return h * 1.25 - h * 0.45 * Math.sqrt(Math.max(0, 1 - ((x - w / 2) / (w * 0.75)) ** 2));
+}
+
+function drawCodeHatchRim(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const top = h * 0.8;
   const ring = ctx.createLinearGradient(0, top, 0, h);
   ring.addColorStop(0, '#d6a050');
@@ -466,5 +600,4 @@ export function drawHatchRim(ctx: CanvasRenderingContext2D, w: number, h: number
     const a = Math.PI + ((k + 0.5) / 9) * Math.PI;
     rivet(ctx, w / 2 + Math.cos(a) * w * 0.7, h * 1.25 + Math.sin(a) * h * 0.4, h * 0.012);
   }
-  return top;
 }

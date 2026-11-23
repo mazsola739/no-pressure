@@ -22,7 +22,7 @@ export class Game implements ConsoleWorld {
   private needsReset = true;
 
   constructor(private readonly canvas: HTMLCanvasElement, assets: Assets, readonly events: GameEvents) {
-    this.stage = new Stage(canvas, assets.kitten);
+    this.stage = new Stage(canvas, assets.kitten, assets.art);
     this.console = new Console(assets.sprites, this);
 
     window.addEventListener('resize', this.handleResize);

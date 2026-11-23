@@ -5,14 +5,18 @@ soft glow on transparency, in the game's own style.
 Cells: 0 rat (clockwork), 1 spider, 2 cat (kitten head), 3 skull, 4 square, 5 triangle,
 6 pentagon, 7 hexagon, 8 anchor, 9 smile, 10 title logo (from generate-logo.py), 11 fish.
 
-Usage: python scripts/generate-sprites.py [--preview out.png]
+With --drawn DIR, a drawn icon DIR/icon-<name>.png (or .webp/.jpg; white ink on transparency,
+square) replaces the code-drawn one, and DIR/title-logo.* replaces the title
+(scripts/import-art.py does this).
+
+Usage: python scripts/generate-sprites.py [--preview out.png] [--drawn art/drawn]
 """
 import argparse
 import importlib.util
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 HERE = Path(__file__).resolve().parent
 SHEET = HERE.parent / 'public' / 'images' / 'sprites.png'
@@ -183,20 +187,60 @@ def glow(mask: Image.Image) -> Image.Image:
     return out
 
 
+CELL_NAMES = {0: 'rat', 1: 'spider', 2: 'cat', 3: 'skull', 4: 'square', 5: 'triangle', 6: 'pentagon',
+              7: 'hexagon', 8: 'anchor', 9: 'smile', 11: 'fish'}
+
+
+DRAWN_EXTENSIONS = ('.png', '.webp', '.jpg', '.jpeg')
+
+
+def find_drawn(folder: Path, stem: str) -> Path | None:
+    """A drawn file by name, any accepted extension, any letter case."""
+    for path in folder.iterdir():
+        if path.stem.lower() == stem and path.suffix.lower() in DRAWN_EXTENSIONS:
+            return path
+    return None
+
+
+def drawn_mask(path: Path) -> Image.Image:
+    """A drawn icon as an ink mask: how white and how opaque each pixel is."""
+    image = ImageOps.exif_transpose(Image.open(path))
+    if image.mode.startswith('I'):
+        image = image.convert('I').point(lambda v: v * (1 / 257)).convert('L')
+    image = image.convert('RGBA')
+    if image.width != image.height:
+        raise SystemExit(f'{path.name}: icons must be square (it is {image.width}×{image.height})')
+    luminance = image.convert('L')
+    return ImageChops.multiply(luminance, image.getchannel('A'))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--preview', help='also write the sheet on a dark green background to this file')
+    parser.add_argument('--drawn', help='folder with drawn icon-<name>.png / title-logo.png to use instead')
     args = parser.parse_args()
+    drawn = Path(args.drawn) if args.drawn else None
 
     cells = {
         0: rat(), 1: spider(), 2: cat(), 3: skull(),
         4: shape(regular(4, 170, -math.pi / 4)), 5: shape(regular(3, 200)), 6: shape(regular(5, 190)), 7: shape(regular(6, 185)),
         8: anchor(), 9: smile(), 11: fish(),
     }
+    if drawn is not None:
+        for index, name in CELL_NAMES.items():
+            path = find_drawn(drawn, f'icon-{name}')
+            if path is not None:
+                cells[index] = drawn_mask(path)
+                print(f'  drawn icon: {path.name}')
     sheet = Image.new('RGBA', (CELL * 4, CELL * 3), (255, 255, 255, 0))
     for index, mask in cells.items():
         sheet.paste(glow(mask), ((index % 4) * CELL, (index // 4) * CELL))
-    title = logo.logo_mask(CELL)
+    title_path = find_drawn(drawn, 'title-logo') if drawn is not None else None
+    if title_path is not None:
+        title = drawn_mask(title_path).resize((CELL, CELL), Image.LANCZOS)
+        print(f'  drawn title: {title_path.name}')
+    else:
+        title = logo.logo_mask(CELL)
     halo = title.filter(ImageFilter.GaussianBlur(9)).point(lambda v: int(v * 0.55))
     title_cell = Image.new('RGBA', (CELL, CELL), (255, 255, 255, 0))
     title_cell.putalpha(ImageChops.lighter(title, halo))

@@ -175,6 +175,8 @@ def wall(landscape: bool) -> Template:
     wheel_r = r * 0.2
     beside = vx + wheel_r * 1.3 < w / 2 - r * 1.05
     wheel_y = h * 0.52 if beside else min(h * 0.8, h * 0.47 + r * 1.2)
+    # As wallFeatures() in src/game/layout.ts. Its extra rule for near-square screens (gauge
+    # pushed clear of the ring) never applies at these two painting sizes.
     gx = w - max(r * 0.4, w * 0.1)
     gy = h * 0.3 if cx + r * 1.2 < gx else max(h * 0.2, cy - r * 1.35)
     floor = h * 0.88

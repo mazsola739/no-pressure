@@ -1,7 +1,11 @@
 import { KITTEN_SECONDS, RAT_LEAVE_SECONDS, RAT_WALK_SECONDS, type Actors } from './Actors';
 import { LAMP_COUNT, type Console, type GlowColor } from './Console';
-import { drawRat, drawSpider } from './draw/creatures';
-import { DRIPS, drawGauge, drawHatchRim, drawSunrise, paintBezel, paintBulkhead } from './draw/scenery';
+import type { Art } from './assets';
+import { drawRat, drawSpider, type RatArt } from './draw/creatures';
+import { DRIPS, drawGauge, drawHatchRim, drawSunrise, hatchRimSurface, paintBezel, paintBulkhead } from './draw/scenery';
+import {
+  coverFrame, frameX, frameY, identityFrame, paintingSize, placeRound, porthole, wallFeatures, type Frame, type WallFeatures,
+} from './layout';
 
 /**
  * Draws a frame: the bulkhead, the room light, the porthole button with its lamp ring and screen,
@@ -60,14 +64,27 @@ export class Stage {
 
   private readonly ctx: CanvasRenderingContext2D;
   private layout: Layout = { w: 1, h: 1, cx: 0, cy: 0, r: 1 };
+  /** The wall's frame (screen or painting) and its features in that frame's reference size. */
+  private wallFrame: Frame = identityFrame(1, 1);
+  private wall: WallFeatures = wallFeatures(1, 1);
+  /** The wall features at the screen's own size: where the wheel and gauge go if the painting's place won't do. */
+  private screenWall: WallFeatures = wallFeatures(1, 1);
+  /** The sunrise's frame, and the painting used for it (if any). */
+  private outsideFrame: Frame = identityFrame(1, 1);
+  private sunrise: HTMLImageElement | undefined;
   private bulkhead: HTMLCanvasElement | null = null;
   private bezel: HTMLCanvasElement | null = null;
   private readonly grain = paintGrain();
+  private readonly ratArt: RatArt | undefined;
   /** The failing room light this frame, 0–1. */
   private flicker = 1;
 
-  constructor(private readonly canvas: HTMLCanvasElement, private readonly kitten: HTMLImageElement) {
+  constructor(private readonly canvas: HTMLCanvasElement, private readonly kitten: HTMLImageElement, private readonly art: Art = {}) {
     this.ctx = canvas.getContext('2d')!;
+    const walk = [art['rat-walk-0'], art['rat-walk-1'], art['rat-walk-2'], art['rat-walk-3']].filter(image => image !== undefined);
+    if (walk.length > 0 || art['rat-stand'] !== undefined || art['rat-ending'] !== undefined) {
+      this.ratArt = { walk, stand: art['rat-stand'], ending: art['rat-ending'] };
+    }
   }
 
   /** Sizes the canvas and repaints the static wall and porthole for the new size. */
@@ -77,10 +94,25 @@ export class Stage {
     const h = Math.max(1, Math.round(cssHeight * pixelRatio));
     this.canvas.width = w;
     this.canvas.height = h;
-    const r = Math.min(w * 0.42, h * 0.36);
-    this.layout = { w, h, cx: w / 2, cy: h * 0.47, r };
-    this.bulkhead = w > 1 && h > 1 ? paintBulkhead(w, h, r) : null;
-    this.bezel = w > 1 && h > 1 ? paintBezel(r, LAMP_COUNT, BOLTS) : null;
+    const { cx, cy, r } = porthole(w, h);
+    this.layout = { w, h, cx, cy, r };
+
+    // A painting made for this screen shape replaces the code-drawn wall / sunrise; the wall's
+    // features and the sunrise's landmarks then follow the painting (see layout.ts).
+    const landscape = w >= h;
+    const painting = paintingSize(landscape);
+    const wallArt = this.art[landscape ? 'wall-landscape' : 'wall-portrait'];
+    this.wallFrame = wallArt !== undefined ? coverFrame(w, h, painting.w, painting.h) : identityFrame(w, h);
+    this.wall = wallFeatures(this.wallFrame.w, this.wallFrame.h);
+    this.screenWall = wallFeatures(w, h);
+    this.sunrise = this.art[landscape ? 'sunrise-landscape' : 'sunrise-portrait'];
+    this.outsideFrame = this.sunrise !== undefined ? coverFrame(w, h, painting.w, painting.h) : identityFrame(w, h);
+
+    const visible = w > 1 && h > 1;
+    this.bulkhead = visible
+      ? paintBulkhead(w, h, this.wallFrame, this.wall, { wall: wallArt, wheel: this.art['valve-wheel'] }, this.screenWall)
+      : null;
+    this.bezel = visible ? paintBezel(r, LAMP_COUNT, BOLTS, this.art['porthole-ring']) : null;
   }
 
   /** Draws a whole frame. */
@@ -176,18 +208,22 @@ export class Stage {
     }
 
     // The gauge, under its own small work lamp so it stays readable (some steps depend on it).
-    // Beside the button on wide screens; above it on tall (portrait) ones.
+    // Beside the button on wide screens; above it on tall (portrait) ones (see layout.ts).
     const pressure = actors.flood !== null ? 1 : console.gauge ?? 0.35 + 0.3 * (1 - console.lampFraction);
-    const gaugeX = w - Math.max(r * 0.4, w * 0.1);
-    const gaugeY = cx + r * 1.2 < gaugeX ? h * 0.3 : Math.max(h * 0.2, cy - r * 1.35);
+    const { x: gaugeX, y: gaugeY, radius: gaugeR } = placeRound(
+      { x: frameX(this.wallFrame, this.wall.gaugeX), y: frameY(this.wallFrame, this.wall.gaugeY), radius: this.wall.gaugeR * this.wallFrame.k },
+      { x: this.screenWall.gaugeX, y: this.screenWall.gaugeY, radius: this.screenWall.gaugeR },
+      w, h,
+    );
+    const lampR = gaugeR * 2.5;
     const lampLight = 0.35 + 0.65 * Math.max(glow, actors.hatch === null ? 0 : 1);
-    const lamp = ctx.createRadialGradient(gaugeX, gaugeY, 0, gaugeX, gaugeY, r * 0.55);
+    const lamp = ctx.createRadialGradient(gaugeX, gaugeY, 0, gaugeX, gaugeY, lampR);
     lamp.addColorStop(0, `rgba(255,225,170,${0.18 * lampLight})`);
     lamp.addColorStop(1, 'rgba(255,225,170,0)');
     ctx.fillStyle = lamp;
-    ctx.fillRect(gaugeX - r * 0.55, gaugeY - r * 0.55, r * 1.1, r * 1.1);
+    ctx.fillRect(gaugeX - lampR, gaugeY - lampR, lampR * 2, lampR * 2);
     ctx.globalAlpha = lampLight;
-    drawGauge(ctx, gaugeX, gaugeY, r * 0.22, pressure, seconds);
+    drawGauge(ctx, gaugeX, gaugeY, gaugeR, pressure, seconds, this.art['gauge-face']);
     ctx.globalAlpha = 1;
 
     if (actors.hatch !== null) {
@@ -196,7 +232,8 @@ export class Stage {
 
     if (actors.rat !== null && actors.rat.mode === 'walk') {
       const t = actors.rat.t / RAT_WALK_SECONDS;
-      drawRat(ctx, -0.15 * w + t * 1.3 * w, h * 0.94, r * 0.3, { phase: actors.rat.t * 14, rear: 0, flip: false, silhouette: false, seconds });
+      const groundY = this.ratGround();
+      drawRat(ctx, -0.15 * w + t * 1.3 * w, groundY, r * 0.3, { phase: actors.rat.t * 14, rear: 0, flip: false, silhouette: false, seconds }, this.ratArt);
     }
 
     this.drawButton(console, actors, seconds);
@@ -206,7 +243,7 @@ export class Stage {
     }
 
     if (actors.spider !== null) {
-      drawSpider(ctx, cx, cy - r * 0.2 - actors.spider.drop * r * 1.2, r * 0.95, seconds, `rgba(${rgb},${0.25 + 0.5 * glow})`);
+      drawSpider(ctx, cx, cy - r * 0.2 - actors.spider.drop * r * 1.2, r * 0.95, seconds, `rgba(${rgb},${0.25 + 0.5 * glow})`, this.art.spider);
     }
 
     if (actors.flood !== null) {
@@ -245,6 +282,21 @@ export class Stage {
 
       const alarmOn = theme === 'alarm' && (seconds * 20 + i) % 10 >= 4;
       const on = theme !== 'alarm' && i < lit;
+      const lampArt = this.art.lamps;
+      if (lampArt !== undefined) {
+        // Drawn lamps: a strip of three 128 px cells (off, on, alarm), glass radius 62 px.
+        const cell = alarmOn ? 2 : on ? 1 : 0;
+        const size = r * 0.064;
+        ctx.save();
+        if (on || alarmOn) {
+          // The same glow the code-drawn lamps cast, around the drawn glass.
+          ctx.shadowColor = alarmOn ? '#ff2a1a' : '#2bff4a';
+          ctx.shadowBlur = r * 0.08;
+        }
+        ctx.drawImage(lampArt, cell * 128, 0, 128, 128, lx - size / 2, ly - size / 2, size, size);
+        ctx.restore();
+        continue;
+      }
       if (on || alarmOn) {
         ctx.save();
         ctx.shadowColor = alarmOn ? '#ff2a1a' : '#2bff4a';
@@ -339,20 +391,28 @@ export class Stage {
 
   /** The rat up on the bezel, standing and sniffing; when leaving it leaps off to the right and scurries away. */
   private drawRatOnButton(mode: 'stand' | 'leave', t: number, seconds: number): void {
-    const { cx, cy, r, h } = this.layout;
+    const { cx, cy, r } = this.layout;
     const a = 0.75;
     const sx = cx + Math.sin(a) * r * 0.88;
     const sy = cy - Math.cos(a) * r * 0.88;
     if (mode === 'stand') {
-      drawRat(this.ctx, sx, sy, r * 0.3, { phase: 0, rear: 0.85, flip: true, silhouette: false, seconds });
+      drawRat(this.ctx, sx, sy, r * 0.3, { phase: 0, rear: 0.85, flip: true, silhouette: false, seconds }, this.ratArt);
       return;
     }
     const p = t / RAT_LEAVE_SECONDS;
     const jump = Math.min(1, p / 0.45);
     const x = sx + p * r * 2.2;
-    const groundY = sy + (h * 0.94 - sy) * jump;
+    const groundY = sy + (this.ratGround() - sy) * jump;
     const y = groundY - Math.sin(Math.min(1, jump) * Math.PI) * r * 0.35;
-    drawRat(this.ctx, x, y, r * 0.3, { phase: t * 18, rear: Math.max(0, 0.85 - p * 4), flip: false, silhouette: false, seconds });
+    drawRat(this.ctx, x, y, r * 0.3, { phase: t * 18, rear: Math.max(0, 0.85 - p * 4), flip: false, silhouette: false, seconds }, this.ratArt);
+  }
+
+  /**
+   * The line the rat runs along: the painting's floor, but never lower than on the code-drawn wall
+   * (0.94 of the screen), so a cropped painting can't hide the rat (a puzzle needs it seen).
+   */
+  private ratGround(): number {
+    return Math.min(this.layout.h * 0.94, frameY(this.wallFrame, this.wall.ratY));
   }
 
   /** The sea coming in: water rises over everything, with foam on top and bubbles inside. */
@@ -401,11 +461,13 @@ export class Stage {
   /** Water dripping from the lower pipe: a drop swells, falls and splashes on the floor grating. */
   private drawDrips(seconds: number): void {
     const { ctx } = this;
-    const { w, h, r } = this.layout;
-    const pipeY = h * 0.09 + r * 0.13 * 1.35 + r * 0.045;
-    const floorY = h * 0.88;
+    const { r } = this.layout;
+    // Drops form under the lower pipe and land on the floor, wherever the wall (painted or not) has them.
+    const f = this.wallFrame;
+    const pipeY = frameY(f, this.wall.dripY);
+    const floorY = frameY(f, this.wall.floorY);
     for (const drip of DRIPS) {
-      const x = drip.x * w;
+      const x = frameX(f, drip.x * f.w);
       const t = (seconds / drip.period + drip.phase) % 1;
       const swell = 0.55;
       ctx.fillStyle = 'rgba(170,205,200,0.55)';
@@ -467,16 +529,18 @@ export class Stage {
 
   /** Outside: the sunrise sea from the open hatch, and later the rat climbing up onto the rim. */
   private drawOutside(actors: Actors, seconds: number): void {
-    const { w, h, r } = this.layout;
-    drawSunrise(this.ctx, w, h, seconds);
-    const rimTop = drawHatchRim(this.ctx, w, h);
+    const { r } = this.layout;
+    const f = this.outsideFrame;
+    drawSunrise(this.ctx, f, seconds, this.sunrise);
+    const rimTop = drawHatchRim(this.ctx, f, this.sunrise !== undefined);
     if (actors.rat !== null && actors.rat.mode === 'ending') {
       const up = easeOutBack(clamp01(actors.rat.t / 1.5));
-      // The rim curves down towards the sides; sit on its surface at x.
-      const x = w * 0.66;
-      const surface = h * 1.25 - h * 0.45 * Math.sqrt(1 - ((x - w / 2) / (w * 0.75)) ** 2);
+      // The rim curves down towards the sides; sit on its surface at 0.66 of the width.
+      const seatX = f.w * 0.66;
+      const x = frameX(f, seatX);
+      const surface = frameY(f, hatchRimSurface(f.w, f.h, seatX));
       const y = Math.max(rimTop, surface) + r * 0.05 + (1 - up) * r * 0.5;
-      drawRat(this.ctx, x, y, r * 0.28, { phase: 0, rear: 0.4, flip: true, silhouette: true, seconds });
+      drawRat(this.ctx, x, y, r * 0.28, { phase: 0, rear: 0.4, flip: true, silhouette: true, seconds }, this.ratArt);
     }
   }
 

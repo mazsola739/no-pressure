@@ -43,6 +43,8 @@ export const resources = {
   },
   sprites: 'images/sprites.png',
   kitten: 'images/kitten.jpg',
+  /** Written by scripts/import-art.py; lists the drawn art in public/art/. Missing = no drawn art. */
+  artManifest: 'art/manifest.json',
   sounds: {
     music__ending: { path: 'music__ending.wav', count: 1, baseVolume: 0.6, type: 'audio/wav' },
     music__ingame: { path: 'music__ingame.mp3', count: 1, baseVolume: 0.9, type: 'audio/mp3' },
@@ -65,6 +67,7 @@ export const resources = {
   font: { name: string; path: string };
   sprites: string;
   kitten: string;
+  artManifest: string;
   sounds: Record<string, SoundInfo>;
 };
 
