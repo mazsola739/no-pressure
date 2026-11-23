@@ -75,7 +75,7 @@ the font file.
 | `sound__underwater.wav` | `generate-sfx.py` | Sinking: rumble, bubbles, muffled drone |
 | `sound__alarm.wav` | `generate-alarm.py` | Buzzer alarm; loaded but not played at the moment |
 
-Volumes and pool sizes are set per sound in `src/game/resources.ts`. The in-game music plays at
+Volumes, and how often a sound may overlap itself, are set per sound in `src/game/resources.ts`. The in-game music plays at
 0.9 and the ending music at 0.6.
 
 ### The in-game music's layers

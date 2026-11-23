@@ -26,6 +26,7 @@ export class Game implements ConsoleWorld {
     this.console = new Console(assets.sprites, this);
 
     window.addEventListener('resize', this.handleResize);
+    document.addEventListener('visibilitychange', this.handleVisibility);
     this.handleResize();
     this.frame = requestAnimationFrame(this.update);
 
@@ -78,6 +79,7 @@ export class Game implements ConsoleWorld {
   dispose(): void {
     cancelAnimationFrame(this.frame);
     window.removeEventListener('resize', this.handleResize);
+    document.removeEventListener('visibilitychange', this.handleVisibility);
     audio.stopAll();
   }
 
@@ -108,6 +110,11 @@ export class Game implements ConsoleWorld {
     this.lastTimestamp = timestamp;
     this.step(seconds);
     this.frame = requestAnimationFrame(this.update);
+  };
+
+  /** A hidden tab gets no frames, so the game stands still; the sound pauses with it. */
+  private readonly handleVisibility = (): void => {
+    audio.setPageHidden(document.hidden);
   };
 
   private readonly handleResize = (): void => {

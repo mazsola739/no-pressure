@@ -49,8 +49,8 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
 ### `game/Game.ts` · loop
 - **Owns:** `Time`, `Actors`, `Console` and `Stage`.
 - **Does:** runs `requestAnimationFrame`, steps the world (`actors` → `console` → `stage.draw`),
-  resizes the canvas (device pixel ratio capped at 2), and applies the CSS blur (fading and
-  underwater).
+  resizes the canvas (device pixel ratio capped at 2), applies the CSS blur (fading and
+  underwater), and pauses the sound while the tab is hidden (the game gets no frames then).
 - **API:** `pointerDown`, `pointerUp`, `releaseAll`, `setHeld` (one virtual pointer, for the dev
   console), `reset`, `setBlurAmount`, `setUnderwater`, `step(seconds)`, `dispose`.
 - **Dev:** exposes itself as `window.game` in development builds.
@@ -159,9 +159,20 @@ A 512×512 offscreen canvas: glowing text, lines, circles and sprites from the s
 stage draws it onto the cap with scan lines and flicker.
 
 ### `game/audio.ts` · sound
-- **Does:** keeps a pool of `HTMLAudioElement`s per sound, so rapid presses can overlap. Tags
-  (`music`, `flood`, `underwater`) let a playing instance be stopped. Audio is unlocked on the
-  first user gesture.
+- **Does:** plays sounds with the Web Audio API.
+  - Every sound is decoded once into an `AudioBuffer`. Each play is a buffer source through its
+    own gain into a master gain.
+  - A sound overlaps itself up to its `count`; one more play stops its oldest voice.
+  - Tags (`music`, `flood`, `underwater`) let a playing voice be stopped.
+  - The `AudioContext` is created and resumed on the first user gesture (a mouse press, a
+    finger lifted, a key). Until then, and while it is paused, sounds are dropped, not queued;
+    only a looping sound (the music) asked for while it is paused starts once it runs.
+  - It is suspended while the tab is hidden. Every later gesture resumes it if it stopped (iOS
+    stops it after a call or a trip to the background).
+  - On iOS before 16.4 the ring/silent switch silences Web Audio; from 16.4 the game asks for the
+    playback audio session, so it sounds like `<audio>` elements would.
+- **Why not `<audio>` elements:** iOS unlocks those one by one and only inside a gesture, while
+  the game starts sounds from its frame loop; iOS also ignores their volume.
 
 ### `game/time.ts` · clock
 Game time with timeouts that advance only as the game steps. Timelines freeze with the game
@@ -170,7 +181,7 @@ and never drift from it.
 ### `game/resources.ts` · settings
 - `config`: volume, mute, max time step.
 - `credits`: the end-screen link and text.
-- `resources`: the font, images and every sound with its volume and pool size.
+- `resources`: the font, images and every sound with its volume and how often it may overlap.
 
 ## A frame
 
