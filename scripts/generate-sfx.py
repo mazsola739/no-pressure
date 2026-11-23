@@ -3,9 +3,9 @@ Synthesizes sound effects and the ending music from scratch with numpy: damped r
 filtered noise, buzzes and simple instruments.
 
 The game uses two of them: the wrong-answer buzz and the ending music. The other effects in
-public/sounds/ are the original game's, which the owner chose to keep (see README.md); their
-generators stay here for reference and only ever write `<name>_new.<ext>` files, so they can be
-listened to side by side but never replace the originals.
+public/sounds/ are free CC0 sounds from freesound.org, which the owner chose to keep (sources in
+README.md); their generators stay here for reference and only ever write `<name>_new.<ext>`
+files, so they can be listened to side by side but never replace the free ones.
 
 Output defaults to `<name>_new.<ext>`; --final writes the real file names of the sounds the
 game uses from here.
@@ -521,7 +521,7 @@ def write(path: Path, stereo: np.ndarray) -> None:
         w.writeframes(pcm.tobytes())
 
 
-# The sounds the game plays from this script; the rest of public/sounds/ is the original game's.
+# The sounds the game plays from this script; the rest of public/sounds/ are free CC0 sounds.
 IN_GAME = {'sound__wrong', 'music__ending'}
 
 
@@ -539,7 +539,7 @@ def main() -> None:
         stereo = finish(left, right, target, ceiling)
         final = args.final and name in IN_GAME
         if args.final and not final:
-            print(f'  {name}: the game keeps the original file; writing {name}_new.{ext} instead')
+            print(f'  {name}: the game keeps the free CC0 file; writing {name}_new.{ext} instead')
         path = OUT / (f'{name}.{ext}' if final else f'{name}_new.{ext}')
         write(path, stereo)
         print(f'wrote {path.name}: {len(stereo) / SR:.2f}s, peak {np.abs(stereo).max():.2f}')
