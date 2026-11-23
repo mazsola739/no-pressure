@@ -1,0 +1,12 @@
+{
+  "kick": { "variant": "deep", "db": -1, "reverb": 0.22 },
+  "tatata": { "variant": "deep", "db": 0, "reverb": 0.93 },
+  "offbeat": { "variant": "soft", "db": -12.5, "reverb": 0 },
+  "pad": { "variant": "strings", "db": 0, "reverb": 0 },
+  "drone": { "variant": "ae", "db": 0, "reverb": 1 },
+  "hits": { "variant": "wash", "db": 0, "reverb": 0 },
+  "stinger": { "variant": "e4", "db": -100, "reverb": 0 },
+  "risers": { "variant": "noise", "db": 0, "reverb": 0.81 },
+  "air": { "variant": "hum", "db": -100, "reverb": 0 },
+  "grind": { "variant": "crackle", "db": -1.5, "reverb": 0 }
+}
