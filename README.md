@@ -7,7 +7,8 @@ sinking vessel with a single porthole button. Its screen gives you orders: press
 count, hold, wait, remember. The lamps around it count down your time. Fail, and the room floods.
 Get through every order, and you surface into the sunrise.
 
-Made by [mazsola739](https://mazsola739.github.io/mazsola739/).
+Made by [mazsola739](https://mazsola739.github.io/mazsola739/). **Play it:**
+<https://mazsola739.github.io/no-pressure/>. Still under construction.
 
 ## Inspiration
 
@@ -63,6 +64,9 @@ In development builds (`npm run dev` only):
 - After a mistake, the game resumes at the step you failed instead of starting over.
 - The running game is available in the browser console as `game`. For example,
   `game.actors.jumpscare()` or `game.console.win()`.
+
+Every push to `main` builds the game and publishes it to GitHub Pages
+([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
 
 ## How it's made
 
