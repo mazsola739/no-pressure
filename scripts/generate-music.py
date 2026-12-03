@@ -623,61 +623,61 @@ def grind_rumble(c, rng):
 # processing: None = dry, ('room' | 'hall', wet mix) = baked-in reverb.
 
 LAYERS: dict[str, tuple[str, tuple | None, dict[str, tuple[str, Callable]]]] = {
-    'kick': ('Szívverés (lábdob)', None, {
-        'deep': ('Mély szub', kick_layer(kick_deep)),
-        'heart': ('Tompa szívverés', kick_layer(kick_heart)),
-        '808': ('Ütős 808', kick_layer(kick_808)),
-        'taiko': ('Nagydob (taiko)', kick_layer(kick_taiko)),
+    'kick': ('Heartbeat (kick drum)', None, {
+        'deep': ('Deep sub', kick_layer(kick_deep)),
+        'heart': ('Muffled heartbeat', kick_layer(kick_heart)),
+        '808': ('Punchy 808', kick_layer(kick_808)),
+        'taiko': ('Big drum (taiko)', kick_layer(kick_taiko)),
     }),
     'tatata': ('Ta-ta-ta-ta', None, {
-        'deep': ('Mély ütés', tatata_layer(hit_deep, 'deep')),
-        'chord': ('Zajos akkord', tatata_layer(hit_chord, 'chord')),
-        'metal': ('Fémes csattanás', tatata_layer(hit_metal, 'metal')),
-        'tom': ('Mély tom', tatata_layer(hit_tom, 'tom')),
+        'deep': ('Deep hit', tatata_layer(hit_deep, 'deep')),
+        'chord': ('Noisy chord', tatata_layer(hit_chord, 'chord')),
+        'metal': ('Metallic clang', tatata_layer(hit_metal, 'metal')),
+        'tom': ('Deep tom', tatata_layer(hit_tom, 'tom')),
     }),
-    'offbeat': ('Ütésközi lüktetés', None, {
-        'soft': ('Tompa lüktetés', offbeat_layer(offbeat_soft, 'soft')),
-        'pluck': ('Pengetett húr', offbeat_layer(offbeat_pluck, 'pluck')),
-        'piano': ('Mély zongora', offbeat_layer(offbeat_piano, 'piano')),
-        'synth': ('Szinti pulzus', offbeat_layer(offbeat_synth, 'synth')),
+    'offbeat': ('Offbeat pulse', None, {
+        'soft': ('Soft pulse', offbeat_layer(offbeat_soft, 'soft')),
+        'pluck': ('Plucked string', offbeat_layer(offbeat_pluck, 'pluck')),
+        'piano': ('Low piano', offbeat_layer(offbeat_piano, 'piano')),
+        'synth': ('Synth pulse', offbeat_layer(offbeat_synth, 'synth')),
     }),
-    'pad': ('Pad (A3 hang)', ('hall', 0.6), {
-        'dark': ('Sötét pad', pad_layer(pad_dark)),
-        'strings': ('Vonósok', pad_layer(pad_strings)),
-        'choir': ('Kórus („ááá”)', pad_layer(pad_choir)),
-        'organ': ('Orgona', pad_layer(pad_organ)),
+    'pad': ('Pad (A3 note)', ('hall', 0.6), {
+        'dark': ('Dark pad', pad_layer(pad_dark)),
+        'strings': ('Strings', pad_layer(pad_strings)),
+        'choir': ('Choir ("aaah")', pad_layer(pad_choir)),
+        'organ': ('Organ', pad_layer(pad_organ)),
     }),
     'drone': ('Drone (A/E)', ('room', 0.35), {
-        'ae': ('A/E zúgás', drone_layer(drone_ae, 'ae')),
-        'cello': ('Mély cselló', drone_layer(drone_cello, 'cello')),
-        'wind': ('Szél-zúgás', drone_layer(drone_wind, 'wind')),
-        'organ': ('Sötét orgona', drone_layer(drone_organ, 'organ')),
+        'ae': ('A/E hum', drone_layer(drone_ae, 'ae')),
+        'cello': ('Low cello', drone_layer(drone_cello, 'cello')),
+        'wind': ('Wind drone', drone_layer(drone_wind, 'wind')),
+        'organ': ('Dark organ', drone_layer(drone_organ, 'organ')),
     }),
-    'hits': ('Becsapódások', ('room', 0.35), {
-        'wash': ('Zajhullám', hits_layer(impact_wash)),
-        'gong': ('Mély gong', hits_layer(impact_gong)),
-        'braam': ('Filmes „braam”', hits_layer(impact_braam)),
-        'metal': ('Fémcsapás', hits_layer(impact_metal)),
+    'hits': ('Impacts', ('room', 0.35), {
+        'wash': ('Noise wash', hits_layer(impact_wash)),
+        'gong': ('Deep gong', hits_layer(impact_gong)),
+        'braam': ('Cinematic "braam"', hits_layer(impact_braam)),
+        'metal': ('Metal strike', hits_layer(impact_metal)),
     }),
-    'stinger': ('Stinger (rövid hang ~57 s-nál)', ('room', 0.35), {
-        'e4': ('Tiszta E4 (kvint)', stinger_layer(329.63, 'e4')),
-        'f4': ('Disszonáns F4 (eredeti)', stinger_layer(349.23, 'f4')),
-        'a3': ('Mély A3 (oktáv)', stinger_layer(220.0, 'a3')),
+    'stinger': ('Stinger (short note at ~57 s)', ('room', 0.35), {
+        'e4': ('Clean E4 (fifth)', stinger_layer(329.63, 'e4')),
+        'f4': ('Dissonant F4 (original)', stinger_layer(349.23, 'f4')),
+        'a3': ('Low A3 (octave)', stinger_layer(220.0, 'a3')),
     }),
-    'risers': ('Felvezetések', ('room', 0.35), {
-        'noise': ('Sötét zaj', risers_layer(riser_noise)),
-        'strings': ('Vonós tremoló', risers_layer(riser_strings)),
-        'reverse': ('Visszafelé cintányér', risers_layer(riser_reverse)),
+    'risers': ('Risers', ('room', 0.35), {
+        'noise': ('Dark noise', risers_layer(riser_noise)),
+        'strings': ('String tremolo', risers_layer(riser_strings)),
+        'reverse': ('Reversed cymbal', risers_layer(riser_reverse)),
     }),
-    'air': ('Háttér-levegő', ('room', 0.35), {
-        'breath': ('Lélegzés', bed_layer(air_breath, 0.12)),
-        'wind': ('Szél', bed_layer(air_wind, 0.12)),
-        'hum': ('Zümmögés', bed_layer(air_hum, 0.12)),
+    'air': ('Background air', ('room', 0.35), {
+        'breath': ('Breathing', bed_layer(air_breath, 0.12)),
+        'wind': ('Wind', bed_layer(air_wind, 0.12)),
+        'hum': ('Hum', bed_layer(air_hum, 0.12)),
     }),
-    'grind': ('Sötét zaj', None, {
-        'noise': ('Sötét zaj', bed_layer(grind_noise, 0.03)),
-        'crackle': ('Recsegés', bed_layer(grind_crackle, 0.03)),
-        'rumble': ('Morajlás', bed_layer(grind_rumble, 0.03)),
+    'grind': ('Grind', None, {
+        'noise': ('Dark noise', bed_layer(grind_noise, 0.03)),
+        'crackle': ('Crackle', bed_layer(grind_crackle, 0.03)),
+        'rumble': ('Rumble', bed_layer(grind_rumble, 0.03)),
     }),
 }
 
