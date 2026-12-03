@@ -57,8 +57,7 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
 
 ### `game/Console.ts` · rules and timeline
 - **Owns:** the run (`puzzles`), the current step, the cap's screen, and the light state read by
-  the stage: `theme`, `glow`, `glowColor`, `lampFraction`, `gauge`, and `blackout` (a power cut a
-  step sets: the stage puts out the room light, the work lamps, the lamp ring and the screen).
+  the stage: `theme`, `glow`, `glowColor`, `lampFraction`, `gauge`.
 - **Does:** counts presses, ticks once per lamp that goes out, judges the current step, and plays
   the fail (`lose`) and escape (`win`) timelines.
 - **Input:**
@@ -84,7 +83,7 @@ Mounts `<App />` in React strict mode and loads `styles.css`.
   - the kitten timer;
   - flood, hatch and climb timers;
   - screen shake.
-- **API used by puzzles:** `animateRat`, `jumpscare`. (`spiderScare` and `hideSpider` still work, but no step uses the spider at the moment.)
+- **API used by puzzles:** `animateRat`, `spiderScare`, `hideSpider`, `jumpscare`.
 
 ### `game/Stage.ts` · renderer
 - **Does:** draws a frame from `Console` and `Actors`.

@@ -67,7 +67,7 @@ templates land exactly where the code draws today.
 | 1 | Porthole ring | `porthole-ring.png` | 2048 × 2048, transparent | `porthole-ring_2048` |
 | 2 | Wall, landscape | `wall-landscape.jpg` | 3840 × 2160, opaque | `wall-landscape_1920x1080` |
 | 3 | Wall, portrait | `wall-portrait.jpg` | 2160 × 3840, opaque | `wall-portrait_1080x1920` |
-| 4 | Spider (not used at the moment) | `spider.png` | 2000 × 1360, transparent | `spider_2000x1360` |
+| 4 | Spider | `spider.png` | 2000 × 1360, transparent | `spider_2000x1360` |
 | 5 | Clockwork rat, walking | `rat-walk-0.png` … `rat-walk-3.png` | 1200 × 600 each, transparent | `rat-walk-frame_1200x600` |
 | 6 | Clockwork rat, standing | `rat-stand.png` | 640 × 1120, transparent | `rat-stand_640x1120` |
 | 6b | Clockwork rat, ending pose (optional) | `rat-ending.png` | 1000 × 820, transparent | (see section 5–6) |
@@ -144,8 +144,7 @@ The bulkhead behind everything: riveted steel plates, rust, damp, pipes, the flo
 
 ## 4. Spider
 
-Drops in on a thread in front of the button. **Not in any step at the moment** (the "wait for
-half the lamps" step now has a power cut instead), so this picture can wait.
+Drops in on a thread in front of the button during the "wait for half the lamps" step.
 
 - **Canvas:** 2000 × 1360, transparent; 1 s = 800 px. The body centre at **(1000, 680)** is the
   anchor. On screen it's drawn at about 0.46× (landscape) or 0.54× (portrait).

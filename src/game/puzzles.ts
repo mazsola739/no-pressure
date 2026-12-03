@@ -26,8 +26,8 @@ export interface PuzzleHost {
   readonly screen: ButtonScreen;
   /** The creatures and effects around the button. */
   readonly animations: Pick<Actors, 'animateRat' | 'spiderScare' | 'hideSpider' | 'jumpscare'>;
-  /** The player's view: a jolt shakes it. */
-  readonly player: { jolt(): void };
+  /** The player's view. */
+  readonly player: { spiderScare(): void };
   /** Time limit of the current step in seconds; 0 = no limit (times out immediately). */
   duration: number;
   /** Seconds left of the current step; negative once timed out. */
@@ -37,8 +37,6 @@ export interface PuzzleHost {
   jumpscareDone: boolean;
   /** The wall gauge's needle, 0–1 (0.8 and up is the red zone); null lets it drift on its own. */
   gauge: number | null;
-  /** The power is out: the room light, the lamp ring and the screen go dark (sound goes on). */
-  blackout: boolean;
   setBlurAmount(amount: number, fade: number): void;
 }
 
@@ -459,7 +457,7 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
       // rule, a rat still on the floor there would invite a press.
       getDelay: () => RAT_LEAVE_SECONDS * 1000 + 100 + Math.random() * 1000,
     }],
-    // 18: the power fails while you wait for half the lamps
+    // 18: a spider drops in at half time
     [{
       presses: 1,
       setup: () => {
@@ -467,19 +465,17 @@ export function createPuzzles(host: PuzzleHost): Puzzle[] {
         lines('wait for half', 'the lamps, then press', 36);
       },
       update: (lastSeconds, seconds) => {
-        // From 7 s to 12 s of the 20 the room, the lamps and the screen go dark, with a stutter
-        // each way. The countdown keeps ticking, so the lamps can still be counted by ear: half
-        // of them are out on the third tick in the dark. Or wait for the light to come back.
-        const elapsed = host.duration - seconds;
-        const flickering = Math.sin(elapsed * 45) > -0.2;
-        host.blackout = elapsed >= 7 && elapsed < 12 && (elapsed < 7.4 ? flickering : elapsed < 11.75 || flickering);
         const crossed = (mark: number) => seconds < mark && lastSeconds >= mark;
         if (crossed(13)) {
-          audio.play('sound__switch');
-          player.jolt();
+          animations.spiderScare();
+          player.spiderScare();
+        }
+        if (crossed(12)) {
+          host.setBlurAmount(0.03, 0.02);
+          audio.play('sound__spider');
         }
         if (crossed(8)) {
-          audio.play('sound__switch');
+          animations.hideSpider();
         }
       },
       // Lamps lit = floor(timeLeft / duration × 24), so half of them (12) or fewer are lit below 13/24 of the time.
