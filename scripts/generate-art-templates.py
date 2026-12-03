@@ -140,20 +140,20 @@ def porthole_ring() -> Template:
         pts = [(x + math.cos(a + k * math.pi / 3) * 0.038 * r, y + math.sin(a + k * math.pi / 3) * 0.038 * r) for k in range(7)]
         t.line(pts, ANCHOR, 1.0)
     t.cross(c, c, 30)
-    t.text(c, c - 0.45 * r, 'ÁTLÁTSZÓ KÖZÉP', 2.0, KEEP_OUT, 'mm')
-    t.text(c, c - 0.36 * r, '(a gombot és a kijelzőt a kód rajzolja)', 1.1, LABEL, 'mm')
-    t.text(c, c + 0.40 * r, 'gyűrű: 0,57 r – 1,0 r között, átlátszatlan', 1.3, GEOMETRY, 'mm')
-    t.text(c, c + 0.47 * r, '24 lámpafoglalat a 0,725 r körön (0 = fent, az óramutatóval ellentétesen)', 1.0, LABEL, 'mm')
-    t.text(c, c + 0.52 * r, '8 csavar a 0,86 r körön, 22,5°-tól 45°-onként', 1.0, LABEL, 'mm')
-    legend(t, 30, 30, [(GEOMETRY, 'rajzold eszerint'), (KEEP_OUT, 'üresen hagyni / a kód rajzolja'), (ANCHOR, 'csavarok, középpont')], 1.4)
-    t.text(2018, 2018, 'fény balról fentről • 1 r = 1024 px', 1.1, LABEL, 'rd')
+    t.text(c, c - 0.45 * r, 'CLEAR CENTRE', 2.0, KEEP_OUT, 'mm')
+    t.text(c, c - 0.36 * r, '(the code draws the button and its screen)', 1.1, LABEL, 'mm')
+    t.text(c, c + 0.40 * r, 'ring: from 0.57 r to 1.0 r, opaque', 1.3, GEOMETRY, 'mm')
+    t.text(c, c + 0.47 * r, '24 lamp sockets on the 0.725 r circle (0 = top, counter-clockwise)', 1.0, LABEL, 'mm')
+    t.text(c, c + 0.52 * r, '8 bolts on the 0.86 r circle, every 45° from 22.5°', 1.0, LABEL, 'mm')
+    legend(t, 30, 30, [(GEOMETRY, 'draw to this'), (KEEP_OUT, 'leave empty / drawn by the code'), (ANCHOR, 'bolts, centre')], 1.4)
+    t.text(2018, 2018, 'light from the top left • 1 r = 1024 px', 1.1, LABEL, 'rd')
     return t
 
 
 def lamp_strip() -> Template:
     """Optional: the glass lamps in three states, 3 cells of 128 px."""
     t = Template('lamps_384x128', 384, 128, True)
-    for i, label in enumerate(['KI', 'BE (zöld)', 'RIASZTÁS (piros)']):
+    for i, label in enumerate(['OFF', 'ON (green)', 'ALARM (red)']):
         x = i * 128 + 64
         t.rect(i * 128, 0, i * 128 + 127, 127, GEOMETRY, 0.4)
         t.circle(x, 64, 62, GEOMETRY, 1.0)
@@ -185,26 +185,33 @@ def wall(landscape: bool) -> Template:
     t.hatch(0, 0, w, h, clip_circle=(cx, cy, r))
     t.circle(cx, cy, r, KEEP_OUT, 1.6)
     t.circle(cx + 0.04 * r, cy + 0.08 * r, 1.28 * r, KEEP_OUT, 0.8, dashed=True)
-    t.text(cx, cy - 0.1 * r, 'IDE JÖN A HAJÓABLAK', 1.8, KEEP_OUT, 'mm')
-    t.text(cx, cy + 0.05 * r, 'egyszerű lemezfal legyen alatta (árnyék eddig: szaggatott kör)', 1.0, LABEL, 'mm')
+    t.text(cx, cy - 0.1 * r, 'THE PORTHOLE GOES HERE', 1.8, KEEP_OUT, 'mm')
+    t.text(cx, cy + 0.05 * r, 'keep plain plating under it (its shadow reaches the dashed circle)', 1.0, LABEL, 'mm')
     # Pipes and floor (painted into the wall).
     for y, th in ((top_pipe, thick), (low_pipe, thick * 0.6)):
         t.rect(0, y - th / 2, w, y + th / 2, GEOMETRY, 1.0)
-    t.text(12, top_pipe - thick / 2 - 4, 'csövek (beléjük festheted)', 1.0, GEOMETRY, 'ls')
+    t.text(12, top_pipe - thick / 2 - 4, 'pipes (paint them into the wall)', 1.0, GEOMETRY, 'ls')
     drip_y = low_pipe + r * 0.045  # Stage.drawDrips: drops form just under the lower pipe
     t.line([(0, drip_y), (w, drip_y)], ANCHOR, 0.6)
-    t.text(w - 12, drip_y + 6, 'innen csöpög a víz (a kód rajzolja)', 0.9, ANCHOR, 'ra')
+    t.text(w - 12, drip_y + 6, 'water drips from here (drawn by the code)', 0.9, ANCHOR, 'ra')
     t.rect(vx - thick * 0.4, top_pipe, vx + thick * 0.4, floor, GEOMETRY, 1.0)
     t.line([(0, floor), (w, floor)], GEOMETRY, 1.4)
-    t.text(12, floor + 8, 'padló (rács) innen lefelé • itt fut át a patkány', 1.0, GEOMETRY, 'la')
+    t.text(12, floor + 8, 'floor (grating) from here down • the rat runs across here', 1.0, GEOMETRY, 'la')
     # Separate pieces the code places.
     t.circle(vx, wheel_y, r * 0.25, KEEP_OUT, 1.2)
-    t.text(vx, wheel_y + r * 0.3, 'szelepkerék helye', 1.0, KEEP_OUT, 'ma')
-    t.text(vx, wheel_y + r * 0.3 + 20 * t.unit, '(külön kép)', 0.9, LABEL, 'ma')
+    # Both pieces sit near the edges, so their labels hug the edges to stay on the canvas.
+    lx, la = 12, 'la'
+    t.text(lx, wheel_y + r * 0.3, 'valve wheel goes here', 1.0, KEEP_OUT, la)
+    t.text(lx, wheel_y + r * 0.3 + 20 * t.unit, '(separate picture)', 0.9, LABEL, la)
     t.circle(gx, gy, r * 0.25, KEEP_OUT, 1.2)
-    t.text(gx, gy + r * 0.3, 'nyomásmérő helye', 1.0, KEEP_OUT, 'ma')
-    t.text(gx, gy + r * 0.3 + 20 * t.unit, '(külön kép)', 0.9, LABEL, 'ma')
-    t.text(w / 2, h - 14, f'{w}×{h} (rajzold 2× nagyban: {2 * w}×{2 * h}) • fény balról fentről • sötét, rozsdás acél', 1.0, LABEL, 'ms')
+    rx, ra = w - 12, 'ra'
+    t.text(rx, gy + r * 0.3, 'pressure gauge goes here', 1.0, KEEP_OUT, ra)
+    t.text(rx, gy + r * 0.3 + 20 * t.unit, '(separate picture)', 0.9, LABEL, ra)
+    footer = [f'{w}×{h} (draw it at 2×: {2 * w}×{2 * h})', 'light from the top left • dark, rusty steel']
+    if landscape:
+        footer = [' • '.join(footer)]
+    for i, line in enumerate(reversed(footer)):
+        t.text(w / 2, h - 14 - i * 26 * t.unit, line, 1.0, LABEL, 'ms')
     return t
 
 
@@ -225,8 +232,8 @@ def gauge_face() -> Template:
         t.line([(c + math.cos(a0) * rg * 0.69, c + math.sin(a0) * rg * 0.69), (c + math.cos(a1) * rg * 0.69, c + math.sin(a1) * rg * 0.69)], (255, 60, 40, 255), 3.0)
     t.circle(c, c, 0.65 * rg, KEEP_OUT, 0.7, dashed=True)
     t.cross(c, c, 12)
-    t.text(c, c + 0.35 * rg, 'mutató: a kód rajzolja', 0.95, KEEP_OUT, 'mm')
-    t.text(c, c + 0.47 * rg, 'skála 135°-tól 405°-ig • piros: 0,8–1,0', 0.85, LABEL, 'mm')
+    t.text(c, c + 0.35 * rg, 'needle: drawn by the code', 0.95, KEEP_OUT, 'mm')
+    t.text(c, c + 0.47 * rg, 'scale from 135° to 405° • red: 0.8–1.0', 0.85, LABEL, 'mm')
     return t
 
 
@@ -239,8 +246,8 @@ def valve_wheel() -> Template:
     for k in range(5):
         a = math.radians(k * 72)
         t.line([(c, c), (c + math.cos(a) * 200, c + math.sin(a) * 200)], GEOMETRY, 2.0)
-    t.text(c, 24, 'PONTOSAN 5 KÜLLŐ!', 1.6, KEEP_OUT, 'ma')
-    t.text(c, 488, '(egy feladvány megszámoltatja)', 1.0, LABEL, 'ms')
+    t.text(c, 24, 'EXACTLY 5 SPOKES!', 1.6, KEEP_OUT, 'ma')
+    t.text(c, 488, '(a puzzle makes players count them)', 1.0, LABEL, 'ms')
     return t
 
 
@@ -252,7 +259,7 @@ def spider() -> Template:
     t.ellipse(ax, ay - 0.32 * s, 0.32 * s, 0.36 * s, GEOMETRY, 1.0)
     t.ellipse(ax, ay + 0.02 * s, 0.2 * s, 0.17 * s, GEOMETRY, 1.0)
     t.line([(ax, ay - 0.5 * s), (ax, 0)], KEEP_OUT, 1.0)
-    t.text(ax + 16, 30, 'fonál: a kód húzza fel', 1.0, KEEP_OUT, 'la')
+    t.text(ax + 16, 30, 'thread: drawn by the code', 1.0, KEEP_OUT, 'la')
     for side in (-1, 1):
         for k in range(4):
             hip = (ax + side * 0.12 * s, ay + (-0.02 + k * 0.03) * s)
@@ -261,8 +268,8 @@ def spider() -> Template:
             foot = (ax + side * (0.88 + k * 0.08) * s, ay + (0.32 + k * 0.12) * s)
             t.line([hip, knee, ankle, foot], GEOMETRY, 0.8)
     t.cross(ax, ay, 26)
-    t.text(ax + 40, ay + 30, 'test közepe (rögzítési pont)', 1.2, ANCHOR, 'la')
-    t.text(1000, 1340, 'elölnézet, szimmetrikus • 8 borostyán szem • a kód lengeti és ereszti le', 1.1, LABEL, 'ms')
+    t.text(ax + 40, ay + 30, 'body centre (anchor point)', 1.2, ANCHOR, 'la')
+    t.text(1000, 1340, 'front view, symmetrical • 8 amber eyes • the code swings and lowers it', 1.1, LABEL, 'ms')
     return t
 
 
@@ -271,7 +278,7 @@ def rat_walk() -> Template:
     t = Template('rat-walk-frame_1200x600', 1200, 600, True)
     ax, ay, s = 680, 460, 400
     t.line([(0, ay), (1200, ay)], ANCHOR, 1.0)
-    t.text(10, ay + 8, 'talaj (a lábak közepe ide ér)', 0.9, ANCHOR, 'la')
+    t.text(10, ay + 8, 'ground (the middle of the feet touches it)', 0.9, ANCHOR, 'la')
     t.ellipse(ax, ay - 0.42 * s, 0.52 * s, 0.3 * s, GEOMETRY, 1.0)
     t.circle(ax + 0.52 * s, ay - 0.5 * s, 0.2 * s, GEOMETRY, 1.0)
     t.line([(ax + 0.6 * s, ay - 0.65 * s), (ax + 0.97 * s, ay - 0.45 * s), (ax + 0.6 * s, ay - 0.33 * s)], GEOMETRY, 1.0)
@@ -282,9 +289,9 @@ def rat_walk() -> Template:
     t.ellipse(ax - 0.08 * s, ay - 0.92 * s, 0.11 * s, 0.07 * s, GEOMETRY, 0.8)
     t.cross(ax, ay, 14)
     t.cross(ax - 0.3 * s, ay, 10, KEEP_OUT)
-    t.text(ax + 16, ay + 26, 'rögzítési pont: a test közepe alatt', 0.95, ANCHOR, 'la')
-    t.text(ax - 0.3 * s - 10, ay + 26, 'hátsó láb', 0.9, KEEP_OUT, 'ra')
-    t.text(600, 28, 'JOBBRA néz • 4 képkocka járás (lábak eltolva) • a kulcsot külön is rajzolhatod', 1.0, LABEL, 'ma')
+    t.text(ax + 16, ay + 26, 'anchor point: under the middle of the body', 0.95, ANCHOR, 'la')
+    t.text(ax - 0.3 * s - 10, ay + 26, 'hind foot', 0.9, KEEP_OUT, 'ra')
+    t.text(600, 28, 'faces RIGHT • 4 walking frames (legs shifted) • the key may be a separate drawing', 1.0, LABEL, 'ma')
     return t
 
 
@@ -314,10 +321,10 @@ def rat_stand() -> Template:
     t.line([(0, ay), (640, ay)], ANCHOR, 1.0)
     t.cross(ax, ay, 12)
     t.cross(ax - 0.3 * s, ay, 10, KEEP_OUT)
-    t.text(ax - 0.3 * s, ay + 22, 'ezen áll (hátsó lábak)', 0.95, KEEP_OUT, 'ma')
+    t.text(ax - 0.3 * s, ay + 22, 'stands here (hind feet)', 0.95, KEEP_OUT, 'ma')
     t.rect(ax - 1.15 * s, ay - 1.55 * s, ax + 0.45 * s, ay + 1.25 * s, GEOMETRY, 0.6)
-    t.text(320, 24, 'két lábon áll, szimatol • JOBBRA néz', 1.0, LABEL, 'ma')
-    t.text(320, 1100, '(a kód tükrözi, hogy a gomb felé nézzen)', 0.9, LABEL, 'ms')
+    t.text(320, 24, 'on its hind legs, sniffing • faces RIGHT', 1.0, LABEL, 'ma')
+    t.text(320, 1100, '(the code mirrors it to face the button)', 0.9, LABEL, 'ms')
     return t
 
 
@@ -327,20 +334,25 @@ def outside(landscape: bool) -> Template:
     t = Template(f'sunrise-{"landscape" if landscape else "portrait"}_{w}x{h}', w, h, False)
     horizon = h * 0.6
     t.line([(0, horizon), (w, horizon)], GEOMETRY, 1.4)
-    t.text(12, horizon - 8, 'horizont (0,6 h)', 1.0, GEOMETRY, 'ls')
+    t.text(12, horizon - 8, 'horizon (0.6 h)', 1.0, GEOMETRY, 'ls')
     t.circle(w * 0.32, horizon - h * 0.06, h * 0.05, ANCHOR, 1.2)
-    t.text(w * 0.32, horizon - h * 0.06 - h * 0.05 - 8, 'nap', 1.0, ANCHOR, 'ms')
+    t.text(w * 0.32, horizon - h * 0.06 - h * 0.05 - 8, 'sun', 1.0, ANCHOR, 'ms')
     t.ellipse(w / 2, h * 1.25, w * 0.75, h * 0.45, GEOMETRY, 1.4)
-    t.text(w / 2, h * 0.8 + 30 * t.unit, 'a nyitott zsilip bronz pereme', 1.1, GEOMETRY, 'ma')
+    t.text(w / 2, h * 0.8 + 30 * t.unit, 'the bronze rim of the open hatch', 1.1, GEOMETRY, 'ma')
     seat_x = w * 0.66
     r = min(w * 0.42, h * 0.36)
     # Stage.drawOutside: the rat's anchor sits 0.05 r below the rim surface once it has climbed up.
     seat_y = h * 1.25 - h * 0.45 * math.sqrt(1 - ((seat_x - w / 2) / (w * 0.75)) ** 2) + r * 0.05
     t.cross(seat_x, seat_y, 14)
-    t.text(seat_x + 18, seat_y - 18, 'itt ül a patkány', 1.0, ANCHOR, 'ls')
+    t.text(seat_x + 18, seat_y - 18, 'the rat sits here', 1.0, ANCHOR, 'ls')
     t.rect(w * 0.18, h * 0.12, w * 0.82, h * 0.12 + (0.33 if landscape else 0.2) * h, KEEP_OUT, 1.0)
-    t.text(w / 2, h * 0.12 + 10, '„THE END” felirat helye – maradjon nyugodt, ne legyen itt fényes folt', 1.0, KEEP_OUT, 'ma')
-    t.text(w / 2, h - 12, f'{w}×{h} (rajzold 2× nagyban) • a csillogást és a felhők mozgását a kód adja hozzá', 1.0, LABEL, 'ms')
+    t.text(w / 2, h * 0.12 + 10, '"THE END" goes here:', 1.0, KEEP_OUT, 'ma')
+    t.text(w / 2, h * 0.12 + 10 + 26 * t.unit, 'keep it calm, no bright spots', 1.0, KEEP_OUT, 'ma')
+    footer = [f'{w}×{h} (draw it at 2×)', 'the code adds the glitter and the moving clouds']
+    if landscape:
+        footer = [' • '.join(footer)]
+    for i, line in enumerate(reversed(footer)):
+        t.text(w / 2, h - 12 - i * 26 * t.unit, line, 1.0, LABEL, 'ms')
     return t
 
 
@@ -350,9 +362,9 @@ def screen_icon() -> Template:
     c = 1024
     t.circle(c, c, 820, GEOMETRY, 1.2)
     t.cross(c, c, 40)
-    t.text(c, 120, 'FEHÉR sziluett, átlátszó háttér, középre', 2.0, LABEL, 'ma')
-    t.text(c, 200, 'maradj a körön belül • vastag formák (nagyon kicsiben jelenik meg)', 1.2, LABEL, 'ma')
-    t.text(c, 1930, 'ikonok: koponya, cicafej, hal, horgony, mosoly, háromszög, négyzet, ötszög, hatszög, (patkány, pók)', 1.0, LABEL, 'ms')
+    t.text(c, 120, 'WHITE silhouette, transparent background, centred', 2.0, LABEL, 'ma')
+    t.text(c, 200, 'stay inside the circle • bold shapes (shown very small)', 1.2, LABEL, 'ma')
+    t.text(c, 1930, 'icons: skull, kitten head, fish, anchor, smile, triangle, square, pentagon, hexagon, (rat, spider)', 1.0, LABEL, 'ms')
     return t
 
 
@@ -363,9 +375,9 @@ def title_logo() -> Template:
     t.circle(c, c, 1024 * 0.95, GEOMETRY, 1.0)
     t.rect(704, 1680, 1344, 1904, KEEP_OUT, 1.6)
     t.hatch(704, 1680, 1344, 1904)
-    t.text(c, 1792, 'ÜRESEN: ide írja a játék: PRESS', 1.4, KEEP_OUT, 'mm')
-    t.text(c, 140, 'NO PRESSURE • fehér, átlátszó háttér', 2.0, LABEL, 'ma')
-    t.text(c, 220, '„it\'s just a button. what could go wrong?”', 1.3, LABEL, 'ma')
+    t.text(c, 1792, 'LEAVE EMPTY: the game writes PRESS here', 1.4, KEEP_OUT, 'mm')
+    t.text(c, 140, 'NO PRESSURE • white, transparent background', 2.0, LABEL, 'ma')
+    t.text(c, 220, '"it\'s just a button. what could go wrong?"', 1.3, LABEL, 'ma')
     return t
 
 
